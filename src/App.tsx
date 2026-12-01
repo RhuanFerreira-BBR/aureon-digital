@@ -3,6 +3,7 @@ import { Route, Routes, useLocation, useParams } from "react-router-dom";
 
 import { Nav } from "./components/Nav";
 import { Footer } from "./components/Footer";
+import { WhatsAppButton } from "./components/WhatsAppButton";
 import { Hero } from "./components/Hero";
 import { Marquee } from "./components/Marquee";
 import { Services } from "./components/Services";
@@ -137,6 +138,7 @@ export default function App() {
         </Routes>
       </div>
 
+      <WhatsAppButton lang={activeLang} />
       <Footer lang={activeLang} />
     </div>
   );
