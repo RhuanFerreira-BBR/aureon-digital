@@ -8,12 +8,16 @@ function requireCondition(condition, message) {
 }
 
 const html = await readFile('dist/index.html', 'utf8');
+const rootErrorRules = await readFile('dist/.htaccess', 'utf8');
+const englishErrorRules = await readFile('dist/en/.htaccess', 'utf8');
 const assets = [
   { path: html.match(/<script\b[^>]*\bsrc="([^"]+\.js)"/)?.[1], type: /^(?:text|application)\/(?:x-)?javascript(?:;|$)/i },
   { path: html.match(/<link\b[^>]*\bhref="([^"]+\.css)"/)?.[1], type: /^text\/css(?:;|$)/i },
 ];
 
 requireCondition(html.includes('data-prerender-path="/"'), 'Hostinger build must contain prerendered HTML for the domain root');
+requireCondition(rootErrorRules.includes('ErrorDocument 404 /404.html'), 'Hostinger root 404 must use the Portuguese error page');
+requireCondition(englishErrorRules.includes('ErrorDocument 404 /en/404.html'), 'Hostinger English 404 must use the English error page');
 for (const { path } of assets) {
   requireCondition(path && /^\/assets\/[\w-]+\.(?:js|css)$/.test(path), `Hostinger build has an invalid asset path: ${path}`);
   await access(`dist${path}`);
