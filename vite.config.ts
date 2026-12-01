@@ -83,9 +83,9 @@ function withPageMeta(html: string, meta: PageMeta) {
     ...(meta.alternates ? alternateLinks(meta.alternates).map(([hreflang, href]) =>
       `<link data-aureon-hreflang rel="alternate" hreflang="${hreflang}" href="${escapeHtml(href)}" />`,
     ) : []),
-    ...(meta.schema ? [
-      `<script id="article-jsonld" type="application/ld+json">${JSON.stringify(meta.schema).replace(/</g, '\\u003c')}</script>`,
-    ] : []),
+    ...Object.entries({ 'article-jsonld': meta.schema, 'page-jsonld': meta.structuredData }).flatMap(([id, schema]) =>
+      schema ? [`<script id="${id}" type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`] : [],
+    ),
   ];
   if (additions.length) replace(/<\/head>/, `  ${additions.join('\n  ')}\n</head>`, 'closing head tag');
   return html;

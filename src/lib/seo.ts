@@ -2,6 +2,8 @@
 
 import { blogIndexPath, blogPath, findBlogPost, posts, type BlogLang } from './blog';
 import { cases, caseText } from './cases';
+import { contactEmail } from './contact';
+import { faqCopy } from './faq';
 import { localPath, localizedPath, routeLanguage } from './language';
 
 export type SiteLang = 'en' | 'pt';
@@ -21,6 +23,7 @@ export interface PageMeta extends MetaCopy {
   imageSize?: { width: number; height: number };
   alternates?: { pt: string; en: string; xDefault: string };
   schema?: Record<string, unknown>;
+  structuredData?: Record<string, unknown>;
 }
 
 const siteUrl = 'https://aureondigital.co';
@@ -134,6 +137,60 @@ function pageAlternates(path: string) {
   return { pt, en, xDefault: pt };
 }
 
+function graph(...nodes: Record<string, unknown>[]) {
+  return { '@context': 'https://schema.org', '@graph': nodes };
+}
+
+function homeStructuredData(lang: SiteLang) {
+  const organizationId = `${siteUrl}/#organization`;
+  return graph(
+    {
+      '@type': ['Organization', 'ProfessionalService'],
+      '@id': organizationId,
+      name: 'AUREON',
+      url: `${siteUrl}/`,
+      logo: `${siteUrl}/aureon-mark.svg`,
+      email: contactEmail[lang],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      url: `${siteUrl}/`,
+      name: 'AUREON',
+      inLanguage: ['pt-BR', 'en'],
+      publisher: { '@id': organizationId },
+    },
+  );
+}
+
+function breadcrumbs(lang: SiteLang, ...trail: [path: string, name: string][]) {
+  const items = [['/', lang === 'pt' ? 'Início' : 'Home'], ...trail];
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([path, name], index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: `${siteUrl}${localizedPath(path, lang)}`,
+    })),
+  };
+}
+
+function faqStructuredData(lang: SiteLang, canonical: string) {
+  const { title, faqs } = faqCopy[lang];
+  return graph(breadcrumbs(lang, ['/faq', title]), {
+    '@type': 'FAQPage',
+    name: title,
+    url: canonical,
+    inLanguage: lang === 'pt' ? 'pt-BR' : 'en',
+    mainEntity: faqs.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  });
+}
+
 export function resolvePageMeta(pathname: string): PageMeta {
   const normalizedPathname = normalizePathname(pathname);
   const lang = routeLanguage(normalizedPathname);
@@ -153,6 +210,7 @@ export function resolvePageMeta(pathname: string): PageMeta {
           'website',
         ),
         alternates: blogAlternates(),
+        structuredData: graph(breadcrumbs(blogLang, ['/blog', 'Blog'])),
       };
     }
 
@@ -172,6 +230,7 @@ export function resolvePageMeta(pathname: string): PageMeta {
           { image: `${siteUrl}${post.image}`, imageAlt: locale.imageAlt },
         ),
         alternates: blogAlternates(post),
+        structuredData: graph(breadcrumbs(blogLang, ['/blog', 'Blog'], [canonicalPath, locale.title])),
         schema: {
           '@context': 'https://schema.org',
           '@type': 'Article',
@@ -223,7 +282,10 @@ export function resolvePageMeta(pathname: string): PageMeta {
           imageAlt: caseText(item.heroImage.alt, lang),
           imageSize: { width: item.heroImage.width, height: item.heroImage.height },
         },
-      ), alternates: pageAlternates(casePath) };
+      ),
+        alternates: pageAlternates(casePath),
+        structuredData: graph(breadcrumbs(lang, ['/cases', 'Cases'], [casePath, item.client])),
+      };
     }
 
     return completeMeta(
@@ -244,9 +306,17 @@ export function resolvePageMeta(pathname: string): PageMeta {
     (pagePathname) => pagePathname.toLowerCase() === local.toLowerCase(),
   );
   if (canonicalPathname) {
+    const page = pages[lang][canonicalPathname];
+    const meta = completeMeta(page, localizedPath(canonicalPathname, lang), lang, 'index,follow', 'website');
+    const structuredData = canonicalPathname === '/'
+      ? homeStructuredData(lang)
+      : canonicalPathname === '/faq'
+        ? faqStructuredData(lang, meta.canonical)
+        : graph(breadcrumbs(lang, [canonicalPathname, page.title.split(' | ')[0]]));
     return {
-      ...completeMeta(pages[lang][canonicalPathname], localizedPath(canonicalPathname, lang), lang, 'index,follow', 'website'),
+      ...meta,
       alternates: pageAlternates(canonicalPathname),
+      structuredData,
     };
   }
 
@@ -310,12 +380,12 @@ function setAlternates(alternates?: PageMeta['alternates']) {
   }
 }
 
-function setSchema(schema?: PageMeta['schema']) {
-  document.head.querySelectorAll('#article-jsonld').forEach(element => element.remove());
+function setSchema(id: string, schema?: PageMeta['schema']) {
+  document.getElementById(id)?.remove();
   if (!schema) return;
 
   const element = document.createElement('script');
-  element.id = 'article-jsonld';
+  element.id = id;
   element.type = 'application/ld+json';
   element.textContent = JSON.stringify(schema).replace(/</g, '\\u003c');
   document.head.append(element);
@@ -344,5 +414,6 @@ export function applyPageMeta(pathname: string) {
   setMeta('name', 'twitter:image:alt', meta.imageAlt);
   setCanonical(meta.canonical);
   setAlternates(meta.alternates);
-  setSchema(meta.schema);
+  setSchema('article-jsonld', meta.schema);
+  setSchema('page-jsonld', meta.structuredData);
 }
