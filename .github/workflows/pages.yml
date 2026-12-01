@@ -57,7 +57,9 @@ jobs:
           path: ./dist
 
       - name: Build for Hostinger
-        run: npm run build
+        run: |
+          npm run build -- --base=/
+          node scripts/verify-hostinger-build.mjs
 
       - name: Install SSH upload tool
         if: github.ref == 'refs/heads/main'
@@ -125,19 +127,7 @@ jobs:
 
       - name: Verify Hostinger deploy
         if: github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          expected_asset="$(grep -oE '/assets/index-[^"]+\.js' dist/index.html | head -n 1)"
-          live_html="$(curl -fsSL -H 'Cache-Control: no-cache' "https://aureondigital.co/?deploy_check=${GITHUB_SHA}" || true)"
-          live_asset="$(printf '%s' "$live_html" | grep -oE '/assets/index-[^"]+\.js' | head -n 1 || true)"
-
-          if [ -z "$expected_asset" ] || ! printf '%s' "$live_html" | grep -Fq "$expected_asset"; then
-            echo "::warning::Hostinger is not serving the deployed build yet. Expected $expected_asset, got ${live_asset:-none}."
-          fi
-
-          if ! curl -fsSI -H 'Cache-Control: no-cache' "https://aureondigital.co/favicon.ico" > /dev/null; then
-            echo "::warning::Hostinger is not serving /favicon.ico yet."
-          fi
+        run: node scripts/verify-hostinger-build.mjs https://aureondigital.co
 
   deploy:
     environment:
