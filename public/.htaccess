@@ -1,8 +1,15 @@
-Redirect 301 /blog/geo-vs-seo-2025 /blog/seo-geo-busca-ia
-Redirect 301 /blog/web-design-conversion-2025 /blog/site-que-converte
-Redirect 301 /blog/seo-technical-fundamentals /blog/performance-core-web-vitals
-Redirect 301 /blog/smb-digital-strategy-brazil /blog/quando-redesenhar-site
+ErrorDocument 404 /404.html
+DirectorySlash Off
 RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule . /index.html [L]
+RewriteOptions AllowNoSlash
+
+# Route redirects are generated here at build time.
+
+# Never expose a directory listing when a directory has no rendered index.
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_FILENAME}/index.html !-f
+RewriteRule . - [R=404,L]
+
+# Serve a prerendered route at its canonical URL without a trailing slash.
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^(.*[^/])$ $1/index.html [END]

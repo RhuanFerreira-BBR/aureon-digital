@@ -102,10 +102,43 @@ function redirectHtml(target: string, base: string) {
 `;
 }
 
+const redirects = {
+  ...legacyBlogRedirects,
+  ...Object.fromEntries(posts.flatMap(post => siteLanguages.flatMap(lang => {
+    const target = blogPath(post, lang);
+    const alias = localizedPath(blogPath(post, lang === 'pt' ? 'en' : 'pt'), lang);
+    return alias === target ? [] : [[alias, target]];
+  }))),
+};
+
+const routes = [
+  ...[...sitePages, ...cases.map(item => `/cases/${item.id}`)].flatMap(path =>
+    siteLanguages.map(lang => ({ route: localizedPath(path, lang), lastmod: '2026-12-01' })),
+  ),
+  ...posts.flatMap(post => siteLanguages.map(lang => ({ route: blogPath(post, lang), lastmod: post.modified }))),
+].map(page => ({ ...page, meta: resolvePageMeta(page.route) }));
+
+const pathKey = (path: string) => path.replace(/\/+$/, '') || '/';
+const canonicalRoutes = new Map(routes.map(({ route }) => [pathKey(route).toLowerCase(), route]));
+const escapePattern = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function apacheRedirects() {
+  return [
+    ...Object.entries(redirects).map(([alias, target]) =>
+      `RewriteRule ^${escapePattern(alias.slice(1))}/?$ ${target} [NC,R=301,L]`,
+    ),
+    ...routes.filter(({ route }) => route !== '/').flatMap(({ route }) => [
+      `RewriteCond %{REQUEST_URI} !^${escapePattern(pathKey(route))}${route.endsWith('/') ? '/' : '/?'}$`,
+      `RewriteRule ^${escapePattern(pathKey(route).slice(1))}/?$ ${route} [NC,R=301,L]`,
+    ]),
+  ].join('\n');
+}
+
 let buildConfig: ResolvedConfig;
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   base: process.env.GITHUB_PAGES === 'true' ? '/aureon-digital/' : '/',
+  appType: isPreview ? 'mpa' : 'spa',
   plugins: [
     react(),
     {
@@ -118,12 +151,6 @@ export default defineConfig({
         const { root, base, mode, build } = buildConfig;
         const outDir = resolve(root, build.outDir);
         const html = readFileSync(resolve(outDir, 'index.html'), 'utf8');
-        const routes = [
-          ...[...sitePages, ...cases.map(item => `/cases/${item.id}`)].flatMap(path =>
-            siteLanguages.map(lang => ({ route: localizedPath(path, lang), lastmod: '2026-12-01' })),
-          ),
-          ...posts.flatMap(post => siteLanguages.map(lang => ({ route: blogPath(post, lang), lastmod: post.modified }))),
-        ].map(page => ({ ...page, meta: resolvePageMeta(page.route) }));
         const writeRoute = (route: string, page: string) => {
           const directory = resolve(outDir, route.slice(1));
           mkdirSync(directory, { recursive: true });
@@ -135,8 +162,9 @@ export default defineConfig({
           appType: 'custom',
         });
         try {
-          const { render } = await renderer.ssrLoadModule('/src/entry-server.tsx') as {
+          const { render, renderNotFound } = await renderer.ssrLoadModule('/src/entry-server.tsx') as {
             render: (pathname: string, year: number) => string;
+            renderNotFound: () => string;
           };
           const year = new Date().getFullYear();
           for (const { route, meta } of routes) {
@@ -146,19 +174,64 @@ export default defineConfig({
             writeRoute(route, replaceRequired(
               page,
               /<div id="root"><\/div>/,
-              `<div id="root" data-prerender-path="${escapeHtml(pathname.replace(/\/+$/, '') || '/')}" data-prerender-year="${year}">${content}</div>`,
+              `<div id="root" data-prerender-path="${escapeHtml(pathKey(pathname))}" data-prerender-year="${year}">${content}</div>`,
               'root element',
             ));
           }
+          let fallback = withPageMeta(html, resolvePageMeta('/404.html'));
+          fallback = replaceRequired(fallback, /<script type="module"[^>]*><\/script>/, '', 'main module script');
+          fallback = replaceRequired(fallback, /<link rel="canonical"[^>]*\/>/, '', 'canonical link');
+          fallback = replaceRequired(fallback, /<div id="root"><\/div>/, `<div id="root">${renderNotFound()}</div>`, 'root element');
+          writeFileSync(resolve(outDir, '404.html'), fallback);
         } finally {
           await renderer.close();
         }
-        for (const [route, target] of Object.entries(legacyBlogRedirects)) {
+        for (const [route, target] of Object.entries(redirects)) {
           writeRoute(route, redirectHtml(target, base));
         }
         writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap(routes));
-        writeFileSync(resolve(outDir, '404.html'), html);
+        const htaccess = resolve(outDir, '.htaccess');
+        writeFileSync(htaccess, replaceRequired(
+          readFileSync(htaccess, 'utf8'),
+          /^# Route redirects are generated here at build time\.$/m,
+          apacheRedirects(),
+          'Apache redirect marker',
+        ));
+      },
+    },
+    {
+      name: 'preview-static-routes',
+      configurePreviewServer(server) {
+        const { base, root, build } = server.config;
+        const prefix = base.replace(/\/$/, '');
+        const fallback = readFileSync(resolve(root, build.outDir, '404.html'));
+
+        server.middlewares.use((req, res, next) => {
+          if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+          const url = new URL(req.url ?? '/', 'http://localhost');
+          if (!url.pathname.startsWith(base)) return next();
+          const relative = url.pathname.slice(prefix.length);
+          const path = pathKey(relative);
+          const route = canonicalRoutes.get(path.toLowerCase());
+          const redirect = redirects[path.toLowerCase()] ?? (
+            route && (path !== pathKey(route) || (route === '/en/' && relative === '/en')) ? route : undefined
+          );
+
+          if (redirect) {
+            res.writeHead(301, { Location: `${prefix}${redirect}${url.search}` }).end();
+            return;
+          }
+          if (route) req.url = `${prefix}${pathKey(route) === '/' ? '/' : `${pathKey(route)}/`}index.html${url.search}`;
+          next();
+        });
+
+        return () => {
+          server.middlewares.use((req, res) => {
+            res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(req.method === 'HEAD' ? undefined : fallback);
+          });
+        };
       },
     },
   ],
-});
+}));

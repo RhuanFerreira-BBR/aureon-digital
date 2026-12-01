@@ -48,6 +48,8 @@ Portuguese lives at the root and English at `/en/`. Articles keep their localize
 
 Pushes to `main` run `.github/workflows/pages.yml`, deploy the root-base build to the detected Hostinger public root over SSH, check `https://aureondigital.co`, then build with the GitHub Pages base path and deploy `dist/`.
 
+Hostinger serves the prerendered routes via Apache. The generated `.htaccess` keeps legacy redirects and uses the bilingual `404.html` for missing routes. Vite preview mirrors these HTTP statuses for local tests.
+
 ## Design Source
 
 `workspace-files/` is kept as local Runable reference material and is ignored by Git.

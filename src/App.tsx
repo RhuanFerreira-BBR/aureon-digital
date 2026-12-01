@@ -19,6 +19,7 @@ import { AboutPage } from "./pages/AboutPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { TermsPage } from "./pages/TermsPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { localizedPath, routeLanguage } from "./lib/language";
 import { applyPageMeta, type SiteLang } from "./lib/seo";
 
@@ -114,15 +115,7 @@ export default function App({ year }: { year: number }) {
           <Route path={path("/services")} element={<ServicesPage lang={activeLang} />} />
           <Route path={path("/privacy")} element={<PrivacyPage lang={activeLang} />} />
           <Route path={path("/terms")} element={<TermsPage lang={activeLang} />} />
-          <Route
-            path="*"
-            element={
-              <main style={{ paddingTop: 200, textAlign: "center", minHeight: "60vh" }}>
-                <h1 style={{ fontFamily: "var(--font-display)", fontSize: 80, color: "var(--gold)", marginBottom: 16 }}>404</h1>
-                <p style={{ color: "var(--text-muted)", fontSize: 18 }}>Page not found.</p>
-              </main>
-            }
-          />
+          <Route path="*" element={<NotFoundPage base={import.meta.env.BASE_URL} />} />
         </Routes>
       </div>
 

@@ -559,12 +559,12 @@ test('keeps SEO metadata idempotent after changing language', async ({ page }) =
 });
 
 test('keeps fictional case details out of the index', async ({ page }) => {
-  await page.goto('/cases/techbrasil-seo');
+  expect((await page.goto('/cases/techbrasil-seo'))?.status()).toBe(404);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
 });
 
 test('marks unknown routes as noindex', async ({ page }) => {
-  await page.goto('/missing-page');
+  expect((await page.goto('/missing-page'))?.status()).toBe(404);
   await expect(page).toHaveTitle('Página não encontrada | AUREON');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
 });
@@ -618,13 +618,24 @@ test('serves favicon', async ({ request }) => {
   expect(response.headers()['content-type']).toContain('image');
 });
 
-test('Hostinger build includes the SPA fallback', async () => {
+test('Hostinger build includes an Apache error document and static route rewrites', async () => {
   const fallback = await readFile(resolve(process.cwd(), 'dist', '.htaccess'), 'utf8');
 
   expect(fallback).toContain('RewriteEngine On');
-  expect(fallback).toContain('RewriteCond %{REQUEST_FILENAME} !-f');
-  expect(fallback).toContain('RewriteCond %{REQUEST_FILENAME} !-d');
-  expect(fallback).toContain('RewriteRule . /index.html [L]');
+  expect(fallback).toContain('ErrorDocument 404 /404.html');
+  expect(fallback).toContain('RewriteCond %{REQUEST_FILENAME}/index.html -f');
+  expect(fallback).not.toMatch(/RewriteRule[^\n]+\s\/index\.html\s/);
+});
+
+test('preview serves canonical static HTML and redirects aliases with the query', async ({ request }) => {
+  const services = await request.get('/en/services', { maxRedirects: 0 });
+  expect(services.status()).toBe(200);
+  expect(await services.text()).toContain('data-prerender-path="/en/services"');
+
+  const alias = await request.get('/en/blog/site-que-converte?source=campaign', { maxRedirects: 0 });
+  expect(alias.status()).toBe(301);
+  expect(alias.headers().location).toBe('/en/blog/website-conversion-strategy?source=campaign');
+  expect((await request.head('/missing-page')).status()).toBe(404);
 });
 
 test('mobile menu opens and exposes navigation', async ({ page }) => {

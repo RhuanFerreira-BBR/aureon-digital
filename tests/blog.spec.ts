@@ -195,20 +195,10 @@ test('root build emits complete localized static blog heads', async () => {
   }
 });
 
-test('build emits every legacy redirect before the SPA fallback', async () => {
-  for (const htaccessPath of [
-    join(process.cwd(), 'public/.htaccess'),
-    join(process.cwd(), 'dist/.htaccess'),
-  ]) {
-    const value = await readFile(htaccessPath, 'utf8');
-    const fallbackIndex = value.indexOf('RewriteRule . /index.html [L]');
-    expect(fallbackIndex, htaccessPath).toBeGreaterThanOrEqual(0);
-
-    for (const [route, target] of Object.entries(legacyBlogRedirects)) {
-      const redirectIndex = value.indexOf(`Redirect 301 ${route} ${target}`);
-      expect(redirectIndex, `${htaccessPath}: ${route}`).toBeGreaterThanOrEqual(0);
-      expect(redirectIndex, `${htaccessPath}: ${route}`).toBeLessThan(fallbackIndex);
-    }
+test('build emits every legacy redirect for Apache and GitHub Pages', async () => {
+  const htaccess = await readFile(join(process.cwd(), 'dist/.htaccess'), 'utf8');
+  for (const [route, target] of Object.entries(legacyBlogRedirects)) {
+    expect(htaccess).toContain(`RewriteRule ^${route.slice(1)}/?$ ${target} [NC,R=301,L]`);
   }
 
   const builtIndex = await readFile(join(process.cwd(), 'dist/index.html'), 'utf8');
@@ -438,13 +428,11 @@ test('article hero shows author and localized update date', async ({ page }) => 
   }
 });
 
-test('unknown articles use a localized heading', async ({ page }) => {
-  for (const [route, heading] of [
-    ['/blog/desconhecido', 'Artigo não encontrado.'],
-    ['/en/blog/unknown', 'Article not found.'],
-  ] as const) {
-    await page.goto(route);
-    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+test('unknown articles return the bilingual 404 document', async ({ page }) => {
+  for (const route of ['/blog/desconhecido', '/en/blog/unknown']) {
+    expect((await page.goto(route))?.status()).toBe(404);
+    await expect(page.locator('p[lang="pt-BR"]')).toHaveText('Página não encontrada.');
+    await expect(page.locator('p[lang="en"]')).toHaveText('Page not found.');
   }
 });
 
