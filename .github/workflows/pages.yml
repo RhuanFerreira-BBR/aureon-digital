@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Playwright 1.60.0 supports 24.04. ubuntu-latest now uses 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,6 +39,22 @@ jobs:
 
       - name: Visual tests
         run: npm run test:visual
+
+      - name: Build for GitHub Pages
+        run: npm run build:pages
+
+      - name: Test GitHub Pages subpath
+        env:
+          GITHUB_PAGES: 'true'
+        run: npx playwright test tests/smoke.spec.ts tests/blog.spec.ts -g "Pages subpath" --project=chromium-desktop --workers=1
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
 
       - name: Build for Hostinger
         run: npm run build
@@ -121,22 +138,6 @@ jobs:
           if ! curl -fsSI -H 'Cache-Control: no-cache' "https://aureondigital.co/favicon.ico" > /dev/null; then
             echo "::warning::Hostinger is not serving /favicon.ico yet."
           fi
-
-      - name: Build for GitHub Pages
-        run: npm run build:pages
-
-      - name: Test GitHub Pages subpath
-        env:
-          GITHUB_PAGES: 'true'
-        run: npx playwright test tests/smoke.spec.ts tests/blog.spec.ts -g "Pages subpath" --project=chromium-desktop --workers=1
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
 
   deploy:
     environment:
