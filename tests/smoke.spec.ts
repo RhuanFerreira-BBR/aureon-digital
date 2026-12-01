@@ -567,9 +567,18 @@ test('keeps fictional case details out of the index', async ({ page }) => {
 });
 
 test('marks unknown routes as noindex', async ({ page }) => {
-  expect((await page.goto('/missing-page'))?.status()).toBe(404);
-  await expect(page).toHaveTitle('Página não encontrada | AUREON');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
+  for (const [path, lang, locale, title, home, label] of [
+    ['/en-missing', 'pt-BR', 'pt_BR', 'Página não encontrada | AUREON', '/', 'Voltar ao início'],
+    ['/en/missing-page', 'en', 'en_US', 'Page not found | AUREON', '/en/', 'Back to home'],
+  ]) {
+    expect((await page.goto(path))?.status()).toBe(404);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', locale);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
+    await expect(page.locator('main a')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', home);
+  }
 });
 
 test('contact form describes the mailto handoff and has accessible labels', async ({ page }) => {
@@ -626,6 +635,7 @@ test('Hostinger build includes an Apache error document and static route rewrite
 
   expect(fallback).toContain('RewriteEngine On');
   expect(fallback).toContain('ErrorDocument 404 /404.html');
+  expect(fallback).toContain('ErrorDocument 404 /en/404.html');
   expect(fallback).toContain('RewriteCond %{REQUEST_FILENAME}/index.html -f');
   expect(fallback).not.toMatch(/RewriteRule[^\n]+\s\/index\.html\s/);
 });

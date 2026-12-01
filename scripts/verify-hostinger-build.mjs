@@ -40,9 +40,15 @@ if (origin) {
       requireCondition(response.ok && type.test(contentType), `${path} returned HTTP ${response.status} with ${contentType}`);
     }
 
-    const missing = await fetchPage(`/__seo_deploy_missing__-${nonce}`);
-    const fallback = await missing.text();
-    requireCondition(missing.status === 404 && fallback.includes('noindex,follow'), `Unknown URL returned HTTP ${missing.status} or the wrong error page`);
+    for (const [prefix, lang] of [['/', 'pt-BR'], ['/en/', 'en']]) {
+      const path = `${prefix}__seo_deploy_missing__-${nonce}`;
+      const missing = await fetchPage(path);
+      const fallback = await missing.text();
+      requireCondition(
+        missing.status === 404 && fallback.includes('noindex,follow') && fallback.includes(`<html lang="${lang}">`),
+        `${path} returned HTTP ${missing.status} or the wrong error page`,
+      );
+    }
 
     const favicon = await fetchPage('/favicon.ico');
     await favicon.body?.cancel();

@@ -1,4 +1,7 @@
 ErrorDocument 404 /404.html
+<If "%{REQUEST_URI} =~ m#^/en/#i">
+  ErrorDocument 404 /en/404.html
+</If>
 DirectorySlash Off
 RewriteEngine On
 RewriteOptions AllowNoSlash

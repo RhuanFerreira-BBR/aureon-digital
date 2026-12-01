@@ -48,7 +48,7 @@ Portuguese lives at the root and English at `/en/`. Articles keep their localize
 
 Pushes to `main` run `.github/workflows/pages.yml`. The workflow validates both builds, uploads the GitHub Pages artifact, and sends the root-base build to Hostinger over SSH before the Pages deploy job runs.
 
-Hostinger serves the prerendered routes via Apache. The generated `.htaccess` keeps legacy redirects and uses the bilingual `404.html` for missing routes. Vite preview mirrors these HTTP statuses for local tests.
+Hostinger serves the prerendered routes via Apache. The generated `.htaccess` keeps legacy redirects and serves `en/404.html` for missing English routes and `404.html` for other missing routes. Vite preview mirrors these responses for local tests. GitHub Pages uses the root `404.html` for missing routes.
 
 Portfolio previews live in `public/cases/` as WebP. The capture script writes their intrinsic dimensions to `src/lib/case-image-dimensions.json`. The default social image is `public/og-image.jpg`.
 

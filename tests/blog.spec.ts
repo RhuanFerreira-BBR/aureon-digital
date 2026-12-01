@@ -430,11 +430,13 @@ test('article hero shows author and localized update date', async ({ page }) => 
   }
 });
 
-test('unknown articles return the bilingual 404 document', async ({ page }) => {
-  for (const route of ['/blog/desconhecido', '/en/blog/unknown']) {
+test('unknown articles return the 404 document for their URL language', async ({ page }) => {
+  for (const [route, message] of [
+    ['/blog/desconhecido', 'Página não encontrada.'],
+    ['/en/blog/unknown', 'Page not found.'],
+  ]) {
     expect((await page.goto(route))?.status()).toBe(404);
-    await expect(page.locator('p[lang="pt-BR"]')).toHaveText('Página não encontrada.');
-    await expect(page.locator('p[lang="en"]')).toHaveText('Page not found.');
+    await expect(page.locator('main p')).toHaveText(message);
   }
 });
 

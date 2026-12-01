@@ -115,7 +115,7 @@ export default function App({ year }: { year: number }) {
           <Route path={path("/services")} element={<ServicesPage lang={activeLang} />} />
           <Route path={path("/privacy")} element={<PrivacyPage lang={activeLang} />} />
           <Route path={path("/terms")} element={<TermsPage lang={activeLang} />} />
-          <Route path="*" element={<NotFoundPage base={import.meta.env.BASE_URL} />} />
+          <Route path="*" element={<NotFoundPage base={import.meta.env.BASE_URL} lang={activeLang} />} />
         </Routes>
       </div>
 

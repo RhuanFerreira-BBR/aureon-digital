@@ -5,8 +5,8 @@ import { createServer, defineConfig, type ResolvedConfig } from 'vite';
 
 import { blogPath, legacyBlogRedirects, posts } from './src/lib/blog';
 import { cases } from './src/lib/cases';
-import { localizedPath, siteLanguages, sitePages } from './src/lib/language';
-import { resolvePageMeta, type PageMeta } from './src/lib/seo';
+import { localizedPath, routeLanguage, siteLanguages, sitePages } from './src/lib/language';
+import { resolvePageMeta, type PageMeta, type SiteLang } from './src/lib/seo';
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
   '&': '&amp;',
@@ -126,6 +126,7 @@ const routes = [
 const pathKey = (path: string) => path.replace(/\/+$/, '') || '/';
 const canonicalRoutes = new Map(routes.map(({ route }) => [pathKey(route).toLowerCase(), route]));
 const escapePattern = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const errorDocuments = { pt: '404.html', en: 'en/404.html' } as const;
 
 function apacheRedirects() {
   return [
@@ -169,7 +170,7 @@ export default defineConfig(({ isPreview }) => ({
         try {
           const { render, renderNotFound } = await renderer.ssrLoadModule('/src/entry-server.tsx') as {
             render: (pathname: string, year: number) => string;
-            renderNotFound: () => string;
+            renderNotFound: (lang: SiteLang) => string;
           };
           const year = new Date().getFullYear();
           for (const { route, meta } of routes) {
@@ -183,11 +184,14 @@ export default defineConfig(({ isPreview }) => ({
               'root element',
             ));
           }
-          let fallback = withPageMeta(html, resolvePageMeta('/404.html'));
-          fallback = replaceRequired(fallback, /<script type="module"[^>]*><\/script>/, '', 'main module script');
-          fallback = replaceRequired(fallback, /<link rel="canonical"[^>]*\/>/, '', 'canonical link');
-          fallback = replaceRequired(fallback, /<div id="root"><\/div>/, `<div id="root">${renderNotFound()}</div>`, 'root element');
-          writeFileSync(resolve(outDir, '404.html'), fallback);
+          for (const lang of siteLanguages) {
+            const path = errorDocuments[lang];
+            let fallback = withPageMeta(html, resolvePageMeta(`/${path}`));
+            fallback = replaceRequired(fallback, /<script type="module"[^>]*><\/script>/, '', 'main module script');
+            fallback = replaceRequired(fallback, /<link rel="canonical"[^>]*\/>/, '', 'canonical link');
+            fallback = replaceRequired(fallback, /<div id="root"><\/div>/, `<div id="root">${renderNotFound(lang)}</div>`, 'root element');
+            writeFileSync(resolve(outDir, path), fallback);
+          }
         } finally {
           await renderer.close();
         }
@@ -209,7 +213,10 @@ export default defineConfig(({ isPreview }) => ({
       configurePreviewServer(server) {
         const { base, root, build } = server.config;
         const prefix = base.replace(/\/$/, '');
-        const fallback = readFileSync(resolve(root, build.outDir, '404.html'));
+        const fallbacks = {
+          pt: readFileSync(resolve(root, build.outDir, errorDocuments.pt)),
+          en: readFileSync(resolve(root, build.outDir, errorDocuments.en)),
+        };
 
         server.middlewares.use((req, res, next) => {
           if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -232,8 +239,9 @@ export default defineConfig(({ isPreview }) => ({
 
         return () => {
           server.middlewares.use((req, res) => {
+            const { pathname } = new URL(req.url ?? '/', 'http://localhost');
             res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(req.method === 'HEAD' ? undefined : fallback);
+            res.end(req.method === 'HEAD' ? undefined : fallbacks[routeLanguage(pathname)]);
           });
         };
       },

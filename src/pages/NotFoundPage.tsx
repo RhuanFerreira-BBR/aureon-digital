@@ -1,14 +1,20 @@
 import { localizedPath } from "../lib/language";
+import type { SiteLang } from "../lib/seo";
 
-export function NotFoundPage({ base }: { base: string }) {
+const copy = {
+  pt: { message: "Página não encontrada.", home: "Voltar ao início" },
+  en: { message: "Page not found.", home: "Back to home" },
+};
+
+export function NotFoundPage({ base, lang }: { base: string; lang: SiteLang }) {
+  const text = copy[lang];
+  const home = `${base.replace(/\/$/, "")}${localizedPath("/", lang)}`;
   return (
     <main style={{ padding: "clamp(72px, 15vh, 200px) 24px", textAlign: "center" }}>
       <h1 style={{ fontFamily: "var(--font-display)", fontSize: 80, color: "var(--gold)", marginBottom: 16 }}>404</h1>
-      <p lang="pt-BR" style={{ color: "var(--text-muted)", fontSize: 18 }}>Página não encontrada.</p>
-      <p lang="en" style={{ color: "var(--text-muted)", fontSize: 18 }}>Page not found.</p>
+      <p style={{ color: "var(--text-muted)", fontSize: 18 }}>{text.message}</p>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 24 }}>
-        <a className="btn-outline" lang="pt-BR" href={base}>Voltar ao início</a>
-        <a className="btn-outline" lang="en" href={`${base.replace(/\/$/, "")}${localizedPath("/", "en")}`}>Back to home</a>
+        <a className="btn-outline" href={home}>{text.home}</a>
       </div>
     </main>
   );
