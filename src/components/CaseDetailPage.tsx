@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactEventHandler } from "react";
+import type { CSSProperties } from "react";
 import { LocalizedLink as Link } from "./LocalizedLink";
 
-import { cases, caseMediaUrl, caseText, disciplineLabels, type PortfolioCase } from "../lib/cases";
+import { cases, caseText, disciplineLabels, type PortfolioCase } from "../lib/cases";
+import { PortfolioImage } from "./PortfolioImage";
 
 type Lang = "pt" | "en";
 
@@ -71,10 +72,6 @@ const moduleCopy: Record<PortfolioCase["module"], Record<Lang, { title: string; 
   },
 };
 
-const hideBrokenImage: ReactEventHandler<HTMLImageElement> = event => {
-  event.currentTarget.hidden = true;
-};
-
 export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
   const item = cases.find(portfolioCase => portfolioCase.id.toLowerCase() === id.toLowerCase());
 
@@ -123,7 +120,7 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
         </dl>
 
         <div className="portfolio-case-image-frame portfolio-case-hero-image">
-          <img key={item.heroImage.src} src={caseMediaUrl(item.heroImage.src, import.meta.env.BASE_URL)} alt={caseText(item.heroImage.alt, lang)} onError={hideBrokenImage} />
+          <PortfolioImage key={item.heroImage.src} image={item.heroImage} lang={lang} hideOnError />
         </div>
 
         <div className="portfolio-case-body portfolio-case-container">
@@ -149,7 +146,7 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
             <div className="portfolio-case-gallery">
               {item.gallery.map(image => (
                 <div className="portfolio-case-image-frame" key={image.src}>
-                  <img src={caseMediaUrl(image.src, import.meta.env.BASE_URL)} alt={caseText(image.alt, lang)} onError={hideBrokenImage} />
+                  <PortfolioImage image={image} lang={lang} hideOnError />
                 </div>
               ))}
             </div>

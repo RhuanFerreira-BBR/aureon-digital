@@ -1,5 +1,6 @@
 import { LocalizedLink as Link } from "./LocalizedLink";
-import { cases, caseMediaUrl, caseText, type PortfolioCase } from "../lib/cases";
+import { cases, caseText, type PortfolioCase } from "../lib/cases";
+import { PortfolioImage } from "./PortfolioImage";
 
 interface CaseProofProps { lang: "en" | "pt"; }
 
@@ -48,7 +49,7 @@ export function CaseProof({ lang }: CaseProofProps) {
         </header>
 
         <Link className="case-proof-feature" data-case-proof-feature to={`/cases/${primary.id}`}>
-          <img src={caseMediaUrl(primary.heroImage.src, import.meta.env.BASE_URL)} alt={caseText(primary.heroImage.alt, lang)} />
+          <PortfolioImage image={primary.heroImage} lang={lang} />
           <span className="case-proof-feature-wash" aria-hidden="true" />
           <div className="case-proof-feature-content">
             <small>{copy[lang].feature} · {primary.client} · {primary.platform}</small>
@@ -64,7 +65,7 @@ export function CaseProof({ lang }: CaseProofProps) {
         <div className="case-proof-supporting" aria-label={copy[lang].supporting}>
           {supporting.map(item => (
             <Link key={item.id} data-case-proof-supporting to={`/cases/${item.id}`}>
-              <img src={caseMediaUrl(item.heroImage.src, import.meta.env.BASE_URL)} alt={caseText(item.heroImage.alt, lang)} />
+              <PortfolioImage image={item.heroImage} lang={lang} />
               <span><small>{item.platform} · {caseText(item.market, lang)}</small><strong>{item.client}</strong><em>{caseText(item.title, lang)}</em></span>
             </Link>
           ))}

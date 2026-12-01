@@ -70,6 +70,11 @@ function withPageMeta(html: string, meta: PageMeta) {
   tag('property', 'og:locale', meta.locale);
   tag('property', 'og:image', meta.image);
   tag('property', 'og:image:alt', meta.imageAlt);
+  for (const dimension of ['width', 'height'] as const) {
+    const key = `og:image:${dimension}`;
+    if (meta.imageSize) tag('property', key, String(meta.imageSize[dimension]));
+    else replace(new RegExp(`^[ \\t]*<meta property="${key}" content="[^"]*" \\/>\\r?\\n`, 'm'), '', key);
+  }
   tag('name', 'twitter:title', meta.title);
   tag('name', 'twitter:description', meta.description);
   tag('name', 'twitter:image', meta.image);

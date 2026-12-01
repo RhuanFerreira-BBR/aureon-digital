@@ -2,6 +2,7 @@ import { LocalizedLink as Link } from "./LocalizedLink";
 
 import { blogPath, posts, type BlogLang, type BlogPost } from "../lib/blog";
 import { caseMediaUrl } from "../lib/cases";
+import { hideBrokenImage } from "../lib/image";
 
 const copy = {
   pt: {
@@ -44,7 +45,7 @@ function ArticleCard({ post, lang, featured = false }: { post: BlogPost; lang: B
         <img
           src={caseMediaUrl(post.image, import.meta.env.BASE_URL)}
           alt={article.imageAlt}
-          onError={event => { event.currentTarget.hidden = true; }}
+          {...hideBrokenImage}
         />
       </div>
       <div className="blog-card-copy">

@@ -1,4 +1,5 @@
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { Buffer } from 'node:buffer';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const sites = [
@@ -39,16 +40,38 @@ async function assertValidPage(page, response) {
   if (/Access Denied|Akamai/i.test(await page.locator('body').innerText())) throw new Error('blocked page');
 }
 
+async function captureWebp(page, encoder, path) {
+  const screenshot = await page.screenshot({ type: 'png' });
+  const result = await encoder.evaluate(async (source) => {
+    const image = new globalThis.Image();
+    image.src = source;
+    await image.decode();
+
+    const canvas = globalThis.document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    return { data: canvas.toDataURL('image/webp', 0.88), width: canvas.width, height: canvas.height };
+  }, `data:image/png;base64,${screenshot.toString('base64')}`);
+
+  if (!result.data.startsWith('data:image/webp;base64,')) throw new Error('Chromium did not encode WebP');
+  await writeFile(path, Buffer.from(result.data.split(',')[1], 'base64'));
+  return { width: result.width, height: result.height };
+}
+
+const dimensionsPath = 'src/lib/case-image-dimensions.json';
+const dimensions = JSON.parse(await readFile(dimensionsPath, 'utf8'));
 const browser = await chromium.launch();
 const failures = [];
 
 try {
+  const encoder = await browser.newPage();
   for (const [id, url] of sites) {
     const directory = `public/cases/${id}`;
-    const hero = `${directory}/hero.jpg`;
-    const mobile = `${directory}/mobile.jpg`;
-    const temporaryHero = `${directory}/hero.tmp.jpg`;
-    const temporaryMobile = `${directory}/mobile.tmp.jpg`;
+    const hero = `${directory}/hero.webp`;
+    const mobile = `${directory}/mobile.webp`;
+    const temporaryHero = `${directory}/hero.tmp.webp`;
+    const temporaryMobile = `${directory}/mobile.tmp.webp`;
     let page;
 
     try {
@@ -69,7 +92,7 @@ try {
         .click({ timeout: 2_000 })
         .catch(() => undefined);
       await page.waitForTimeout(2_000);
-      await page.screenshot({ path: temporaryHero, type: 'jpeg', quality: 82 });
+      const heroDimensions = await captureWebp(page, encoder, temporaryHero);
 
       await page.setViewportSize({ width: 390, height: 844 });
       const mobileResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
@@ -82,10 +105,11 @@ try {
         .click({ timeout: 2_000 })
         .catch(() => undefined);
       await page.waitForTimeout(1_500);
-      await page.screenshot({ path: temporaryMobile, type: 'jpeg', quality: 82 });
+      const mobileDimensions = await captureWebp(page, encoder, temporaryMobile);
 
       await rename(temporaryHero, hero);
       await rename(temporaryMobile, mobile);
+      dimensions[id] = { hero: heroDimensions, mobile: mobileDimensions };
     } catch (error) {
       failures.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -96,6 +120,7 @@ try {
     }
   }
 
+  await writeFile(dimensionsPath, JSON.stringify(dimensions, null, 2) + '\n');
   if (failures.length) throw new Error(`Case capture failed:\n${failures.join('\n')}`);
 } finally {
   await browser.close();

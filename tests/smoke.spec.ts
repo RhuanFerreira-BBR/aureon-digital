@@ -125,9 +125,9 @@ test('portfolio case catalog is complete and internally valid', () => {
 });
 
 test('case media URLs support root and GitHub Pages bases', () => {
-  expect(caseMediaUrl('/cases/dove-global-aem/hero.jpg', '/')).toBe('/cases/dove-global-aem/hero.jpg');
-  expect(caseMediaUrl('/cases/dove-global-aem/hero.jpg', '/aureon-digital/')).toBe(
-    '/aureon-digital/cases/dove-global-aem/hero.jpg',
+  expect(caseMediaUrl('/cases/dove-global-aem/hero.webp', '/')).toBe('/cases/dove-global-aem/hero.webp');
+  expect(caseMediaUrl('/cases/dove-global-aem/hero.webp', '/aureon-digital/')).toBe(
+    '/aureon-digital/cases/dove-global-aem/hero.webp',
   );
 });
 
@@ -136,28 +136,32 @@ test('Pages subpath case media', async ({ page }) => {
 
   await page.goto('/aureon-digital/cases/dove-global-aem');
   const hero = page.locator('.portfolio-case-hero-image img');
-  await expect(hero).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/hero.jpg');
-  expect(await hero.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(hero).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/hero.webp');
+  await hero.scrollIntoViewIfNeeded();
+  await expect(hero).toHaveJSProperty('naturalWidth', cases[0].heroImage.width);
 
   const heroResponse = await page.request.get(await hero.getAttribute('src') as string);
   expect(heroResponse.status()).toBe(200);
 
   const gallery = page.locator('.portfolio-case-gallery img');
-  await expect(gallery).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/mobile.jpg');
-  expect(await gallery.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(gallery).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/mobile.webp');
+  await gallery.scrollIntoViewIfNeeded();
+  await expect(gallery).toHaveJSProperty('naturalWidth', cases[0].gallery[0].width);
 
   const galleryResponse = await page.request.get(await gallery.getAttribute('src') as string);
   expect(galleryResponse.status()).toBe(200);
 
   await page.goto('/aureon-digital/');
   const preview = page.locator('[data-case-proof-feature] img');
-  await expect(preview).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/hero.jpg');
-  expect(await preview.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(preview).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/hero.webp');
+  await preview.scrollIntoViewIfNeeded();
+  await expect(preview).toHaveJSProperty('naturalWidth', cases[0].heroImage.width);
 
   await page.goto('/aureon-digital/cases');
   const card = page.locator('[data-case-card]').filter({ hasText: 'Dove' }).locator('img');
-  await expect(card).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/hero.jpg');
-  expect(await card.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(card).toHaveAttribute('src', '/aureon-digital/cases/dove-global-aem/hero.webp');
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toHaveJSProperty('naturalWidth', cases[0].heroImage.width);
 });
 
 test('Pages workflow tests subpath media after building its dist', async () => {
@@ -177,7 +181,7 @@ test('real case metadata is indexable and uses local social media', async ({ pag
   expect(meta.description).toContain('AEM');
   expect(meta.canonical).toBe('https://aureondigital.co/cases/dove-global-aem');
   expect(meta.robots).toBe('index,follow');
-  expect(meta.image).toBe('https://aureondigital.co/cases/dove-global-aem/hero.jpg');
+  expect(meta.image).toBe('https://aureondigital.co/cases/dove-global-aem/hero.webp');
   expect(meta.imageAlt).toBe('Página inicial do projeto Dove');
 
   await page.goto('/cases/dove-global-aem');
@@ -274,7 +278,7 @@ test('root build ships default Twitter metadata without JavaScript', async () =>
   expect(html).toContain('<meta name="twitter:card" content="summary_large_image"');
   expect(html).toContain('<meta name="twitter:title" content="AUREON | Web Design, SEO e GEO"');
   expect(html).toContain('<meta name="twitter:description" content="Agência digital de Web Design, SEO e GEO');
-  expect(html).toContain('<meta name="twitter:image" content="https://aureondigital.co/aureon-logo.png"');
+  expect(html).toContain('<meta name="twitter:image" content="https://aureondigital.co/og-image.jpg"');
   expect(html).toContain('<meta name="twitter:image:alt" content="AUREON Digital Agency"');
 });
 
@@ -415,11 +419,12 @@ test('case detail follows the language selector', async ({ page }) => {
 });
 
 test('case detail hides a broken hero image while preserving its frame', async ({ page }) => {
-  await page.route('**/cases/dove-global-aem/hero.jpg', route => route.abort());
+  await page.route('**/cases/dove-global-aem/hero.webp', route => route.abort());
   await page.goto('/cases/dove-global-aem');
 
   const frame = page.locator('.portfolio-case-hero-image');
   const image = frame.locator('img');
+  await frame.scrollIntoViewIfNeeded();
   await expect(image).toHaveJSProperty('hidden', true);
   await expect(image).toHaveCSS('display', 'none');
   await expect(frame).toBeVisible();
@@ -427,10 +432,11 @@ test('case detail hides a broken hero image while preserving its frame', async (
 
   await page.locator('.portfolio-case-next').click();
   await expect(page).toHaveURL(/\/cases\/seda-brasil-aem$/);
-  await expect(image).toHaveAttribute('src', '/cases/seda-brasil-aem/hero.jpg');
+  await expect(image).toHaveAttribute('src', '/cases/seda-brasil-aem/hero.webp');
   await expect(image).toHaveJSProperty('hidden', false);
   await expect(image).toHaveCSS('display', 'block');
-  expect(await image.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
+  await image.scrollIntoViewIfNeeded();
+  await expect(image).toHaveJSProperty('naturalWidth', cases[1].heroImage.width);
 });
 
 test('portfolio case media is stored locally', async ({ page }) => {
@@ -441,7 +447,7 @@ test('portfolio case media is stored locally', async ({ page }) => {
   await page.goto('/');
 
   for (const image of images) {
-    expect(image.src).toMatch(/^\/cases\/.+\.(jpg|png|webp|svg)$/);
+    expect(image.src).toMatch(/^\/cases\/.+\.webp$/);
     const path = join(process.cwd(), 'public', image.src.slice(1));
     expect(existsSync(path)).toBeTruthy();
 
@@ -455,10 +461,7 @@ test('portfolio case media is stored locally', async ({ page }) => {
       await image.decode();
       return { width: image.naturalWidth, height: image.naturalHeight };
     }, image.src);
-    expect(image.src.endsWith('/hero.jpg') ? [[1440, 900], [1425, 891]] : [[390, 844], [375, 812]]).toContainEqual([
-      dimensions.width,
-      dimensions.height,
-    ]);
+    expect(dimensions).toEqual({ width: image.width, height: image.height });
   }
 
   expect(hashes.size).toBe(28);
@@ -475,7 +478,7 @@ for (const seoCase of seoCases) {
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', seoCase.canonical);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      seoCase.image ?? 'https://aureondigital.co/aureon-logo.png',
+      seoCase.image ?? 'https://aureondigital.co/og-image.jpg',
     );
   });
 }
@@ -672,6 +675,33 @@ test('hero cue stays hidden below the desktop breakpoint', async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
     await expect(page.locator('.hero-scroll-cue')).toBeHidden();
+  }
+});
+
+test('static media includes the SVG brand, lazy WebP dimensions and a small social image', async ({ page, request }) => {
+  const response = await request.get('/og-image.jpg');
+  expect(response.ok()).toBeTruthy();
+  expect(response.headers()['content-type']).toContain('image/jpeg');
+  expect((await response.body()).byteLength).toBeLessThan(100_000);
+
+  await page.goto('/');
+  for (const selector of ['nav img', 'footer img']) {
+    await expect(page.locator(selector)).toHaveAttribute('src', '/aureon-mark.svg');
+  }
+  const dimensions = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = '/og-image.jpg';
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  expect(dimensions).toEqual([1200, 630]);
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200');
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
+
+  const detail = await request.get('/cases/dove-global-aem');
+  const html = await detail.text();
+  for (const image of [cases[0].heroImage, ...cases[0].gallery]) {
+    expect(html).toMatch(new RegExp(`<img[^>]*src="${image.src}"[^>]*width="${image.width}"[^>]*height="${image.height}"[^>]*loading="lazy"`));
   }
 });
 

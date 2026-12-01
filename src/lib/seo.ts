@@ -18,6 +18,7 @@ export interface PageMeta extends MetaCopy {
   type: 'website' | 'article';
   image: string;
   imageAlt: string;
+  imageSize?: { width: number; height: number };
   alternates?: { pt: string; en: string; xDefault: string };
   schema?: Record<string, unknown>;
 }
@@ -105,9 +106,10 @@ function completeMeta(
   lang: SiteLang,
   robots: PageMeta['robots'],
   type: PageMeta['type'],
-  media: Pick<PageMeta, 'image' | 'imageAlt'> = {
-    image: `${siteUrl}/aureon-logo.png`,
+  media: Pick<PageMeta, 'image' | 'imageAlt' | 'imageSize'> = {
+    image: `${siteUrl}/og-image.jpg`,
     imageAlt: 'AUREON Digital Agency',
+    imageSize: { width: 1200, height: 630 },
   },
 ): PageMeta {
   return {
@@ -219,6 +221,7 @@ export function resolvePageMeta(pathname: string): PageMeta {
         {
           image: `${siteUrl}${item.heroImage.src}`,
           imageAlt: caseText(item.heroImage.alt, lang),
+          imageSize: { width: item.heroImage.width, height: item.heroImage.height },
         },
       ), alternates: pageAlternates(casePath) };
     }
@@ -269,6 +272,14 @@ function setMeta(attribute: 'name' | 'property', key: string, content: string) {
     document.head.append(element);
   }
   element.content = content;
+}
+
+function setImageSize(size: PageMeta['imageSize']) {
+  for (const dimension of ['width', 'height'] as const) {
+    const key = `og:image:${dimension}`;
+    if (size) setMeta('property', key, String(size[dimension]));
+    else document.head.querySelector(`meta[property="${key}"]`)?.remove();
+  }
 }
 
 function setCanonical(href: string) {
@@ -325,6 +336,7 @@ export function applyPageMeta(pathname: string) {
   setMeta('property', 'og:locale', meta.locale);
   setMeta('property', 'og:image', meta.image);
   setMeta('property', 'og:image:alt', meta.imageAlt);
+  setImageSize(meta.imageSize);
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', meta.title);
   setMeta('name', 'twitter:description', meta.description);

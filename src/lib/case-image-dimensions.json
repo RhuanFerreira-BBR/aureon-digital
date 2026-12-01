@@ -1,0 +1,142 @@
+{
+  "arctic-fox-headless-commerce": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "avary-drone-shopify": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "axe-us-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "celine-medspas-wordpress": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "degree-us-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "dove-global-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "lowkey-stock-shopify": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "magnum-corporate-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "mini-finance-matcher-react": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "nuro-club-wordpress": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "resilient-construction-shopify": {
+    "hero": {
+      "width": 1440,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "rexona-brasil-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "seda-brasil-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "tresemme-us-aem": {
+    "hero": {
+      "width": 1425,
+      "height": 891
+    },
+    "mobile": {
+      "width": 375,
+      "height": 812
+    }
+  }
+}

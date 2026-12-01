@@ -1,3 +1,5 @@
+import caseImageDimensions from './case-image-dimensions.json' with { type: 'json' };
+
 export type CaseLang = 'pt' | 'en';
 export type LocalizedText = Record<CaseLang, string>;
 export type CasePlatform = 'AEM' | 'React' | 'Shopify' | 'WordPress' | 'Headless Commerce';
@@ -19,6 +21,8 @@ export interface CaseMetric {
 export interface CaseImage {
   src: string;
   alt: LocalizedText;
+  width: number;
+  height: number;
 }
 
 export interface PortfolioCase {
@@ -76,16 +80,19 @@ const estimatedNote = text(
 
 const scopeNote = text('Característica verificável do projeto.', 'Verifiable project attribute.');
 
-function media(id: string, client: string): Pick<PortfolioCase, 'heroImage' | 'gallery'> {
+function media(id: keyof typeof caseImageDimensions, client: string): Pick<PortfolioCase, 'heroImage' | 'gallery'> {
+  const dimensions = caseImageDimensions[id];
   return {
     heroImage: {
-      src: `/cases/${id}/hero.jpg`,
+      src: `/cases/${id}/hero.webp`,
       alt: text(`Página inicial do projeto ${client}`, `${client} project homepage`),
+      ...dimensions.hero,
     },
     gallery: [
       {
-        src: `/cases/${id}/mobile.jpg`,
+        src: `/cases/${id}/mobile.webp`,
         alt: text(`Experiência mobile do projeto ${client}`, `${client} project mobile experience`),
+        ...dimensions.mobile,
       },
     ],
   };

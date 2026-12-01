@@ -391,6 +391,7 @@ test('related case frame survives failures and resets across article navigation'
   await page.goto('/blog/quando-redesenhar-site');
   await expect(page.locator('[data-blog-case="dove-global-aem"]')).toHaveCount(1);
   const frame = page.locator('.blog-related-case-art');
+  await frame.scrollIntoViewIfNeeded();
   await expect(frame.locator('img')).toHaveJSProperty('hidden', true);
   await expect(frame.locator('img')).toBeHidden();
   await expect(frame).toBeVisible();
@@ -404,7 +405,8 @@ test('related case frame survives failures and resets across article navigation'
   await expect(miniImage).toHaveJSProperty('hidden', false);
   await expect(miniImage).toBeVisible();
   expect(await miniImage.evaluate(element => getComputedStyle(element).display)).toBe('block');
-  expect(await miniImage.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await miniImage.scrollIntoViewIfNeeded();
+  await expect(miniImage).toHaveJSProperty('naturalWidth', mini.heroImage.width);
 });
 
 test('article hero shows author and localized update date', async ({ page }) => {

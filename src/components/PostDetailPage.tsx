@@ -1,9 +1,11 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { LocalizedLink as Link } from "./LocalizedLink";
+import { PortfolioImage } from "./PortfolioImage";
 
 import { blogIndexPath, blogPath, findBlogPost, posts, type BlogBlock, type BlogInlineLink, type BlogLang } from "../lib/blog";
 import { cases, caseMediaUrl, caseText } from "../lib/cases";
+import { hideBrokenImage } from "../lib/image";
 
 const copy = {
   pt: {
@@ -126,11 +128,11 @@ export function PostDetailPage({ lang, slug }: { lang: BlogLang; slug: string })
         return (
           <Link className="blog-related-case" data-blog-case={item.id} key={index} to={`/cases/${item.id}`}>
             <div className="blog-related-case-art">
-              <img
+              <PortfolioImage
                 key={item.heroImage.src}
-                src={caseMediaUrl(item.heroImage.src, import.meta.env.BASE_URL)}
-                alt={caseText(item.heroImage.alt, lang)}
-                onError={event => { event.currentTarget.hidden = true; }}
+                image={item.heroImage}
+                lang={lang}
+                hideOnError
               />
             </div>
             <span>{copy[lang].related}</span>
@@ -189,7 +191,7 @@ export function PostDetailPage({ lang, slug }: { lang: BlogLang; slug: string })
                   key={post.image}
                   src={caseMediaUrl(post.image, import.meta.env.BASE_URL)}
                   alt={article.imageAlt}
-                  onError={event => { event.currentTarget.hidden = true; }}
+                  {...hideBrokenImage}
                 />
               </div>
             </div>
