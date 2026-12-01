@@ -1,4 +1,5 @@
 import { whatsappHref, type ContactLang } from "../lib/contact";
+import { trackEvent } from "../lib/analytics";
 
 interface WhatsAppButtonProps {
   lang: ContactLang;
@@ -11,6 +12,7 @@ export function WhatsAppButton({ lang }: WhatsAppButtonProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={lang === "pt" ? "Conversar no WhatsApp" : "Chat on WhatsApp"}
+      onClick={() => trackEvent("whatsapp_click")}
       style={{
         position: "fixed",
         right: "calc(24px + env(safe-area-inset-right, 0px))",

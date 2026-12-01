@@ -28,7 +28,7 @@ const t = {
       },
       {
         title: "5. Third-party services",
-        content: "We may use third-party services including Google Analytics, email platforms, and project management tools. These services have their own privacy policies and we encourage you to review them. We only share data necessary for service delivery.",
+        content: "This website uses analytics through Google Tag Manager to understand how visitors use it. We may also use email platforms and project management tools. These services have their own privacy policies and we encourage you to review them. We only share data necessary for service delivery. Contacting us through WhatsApp opens the WhatsApp app.",
       },
       {
         title: "6. Data retention",
@@ -71,7 +71,7 @@ const t = {
       },
       {
         title: "5. Serviços de terceiros",
-        content: "Podemos usar serviços de terceiros, incluindo Google Analytics, plataformas de email e ferramentas de gestão de projetos. Esses serviços têm suas próprias políticas de privacidade e encorajamos você a revisá-las. Compartilhamos apenas os dados necessários para a prestação dos serviços.",
+        content: "Este site usa analytics por meio do Google Tag Manager para entender como os visitantes o utilizam. Também podemos usar plataformas de email e ferramentas de gestão de projetos. Esses serviços têm suas próprias políticas de privacidade e encorajamos você a revisá-las. Compartilhamos apenas os dados necessários para a prestação dos serviços. O contato pelo WhatsApp abre o aplicativo do WhatsApp.",
       },
       {
         title: "6. Retenção de dados",
