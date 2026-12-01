@@ -1,7 +1,7 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { createServer, defineConfig, type ResolvedConfig } from 'vite';
 
 import { blogIndexPath, blogPath, legacyBlogRedirects, posts } from './src/lib/blog';
 import { cases } from './src/lib/cases';
@@ -17,7 +17,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
 
 function replaceRequired(html: string, pattern: RegExp, replacement: string, label: string) {
   if (!pattern.test(html)) throw new Error(`Missing required ${label} in index.html`);
-  return html.replace(pattern, replacement);
+  return html.replace(pattern, () => replacement);
 }
 
 function withPageMeta(html: string, meta: PageMeta) {
@@ -79,51 +79,63 @@ function redirectHtml(target: string, base: string) {
 `;
 }
 
-let outputBase = '/';
+let buildConfig: ResolvedConfig;
 
 export default defineConfig({
   base: process.env.GITHUB_PAGES === 'true' ? '/aureon-digital/' : '/',
   plugins: [
     react(),
     {
-      name: 'spa-404-fallback',
+      name: 'prerender',
+      apply: 'build',
       configResolved(config) {
-        outputBase = config.base;
+        buildConfig = config;
       },
-      closeBundle() {
-        const index = resolve(__dirname, 'dist/index.html');
-        const fallback = resolve(__dirname, 'dist/404.html');
-        if (!existsSync(index)) return;
-
-        const html = readFileSync(index, 'utf8');
-        const casesDirectory = resolve(__dirname, 'dist/cases');
-        mkdirSync(casesDirectory, { recursive: true });
-        writeFileSync(
-          resolve(casesDirectory, 'index.html'),
-          withPageMeta(html, resolvePageMeta('/cases', 'pt')),
-        );
-        for (const item of cases) {
-          const directory = resolve(casesDirectory, item.id);
-          mkdirSync(directory, { recursive: true });
-          writeFileSync(resolve(directory, 'index.html'), withPageMeta(html, resolvePageMeta(`/cases/${item.id}`, 'pt')));
-        }
-        const blogRoutes = [
+      async writeBundle() {
+        const { root, base, mode, build } = buildConfig;
+        const outDir = resolve(root, build.outDir);
+        const html = readFileSync(resolve(outDir, 'index.html'), 'utf8');
+        const routes = [
+          '/', '/services', '/about', '/faq', '/cases', '/privacy', '/terms',
+          ...cases.map(item => `/cases/${item.id}`),
           blogIndexPath('pt'),
           blogIndexPath('en'),
           ...posts.flatMap(post => [blogPath(post, 'pt'), blogPath(post, 'en')]),
         ];
-        for (const route of blogRoutes) {
-          const directory = resolve(__dirname, 'dist', route.replace(/^\//, ''));
-          const lang = route.startsWith('/en/') ? 'en' : 'pt';
+        const writeRoute = (route: string, page: string) => {
+          const directory = resolve(outDir, route.slice(1));
           mkdirSync(directory, { recursive: true });
-          writeFileSync(resolve(directory, 'index.html'), withPageMeta(html, resolvePageMeta(route, lang)));
+          writeFileSync(resolve(directory, 'index.html'), page);
+        };
+        const renderer = await createServer({
+          configFile: false, root, base, mode, plugins: [react()],
+          server: { middlewareMode: true, watch: null, ws: false },
+          appType: 'custom',
+        });
+        try {
+          const { render } = await renderer.ssrLoadModule('/src/entry-server.tsx') as {
+            render: (pathname: string, year: number) => string;
+          };
+          const year = new Date().getFullYear();
+          for (const route of routes) {
+            const pathname = `${base.replace(/\/$/, '')}${route}`;
+            const lang = route.startsWith('/en/') ? 'en' : 'pt';
+            const content = render(pathname, year);
+            const page = withPageMeta(html, resolvePageMeta(route, lang));
+            writeRoute(route, replaceRequired(
+              page,
+              /<div id="root"><\/div>/,
+              `<div id="root" data-prerender-path="${escapeHtml(pathname.replace(/\/+$/, '') || '/')}" data-prerender-year="${year}">${content}</div>`,
+              'root element',
+            ));
+          }
+        } finally {
+          await renderer.close();
         }
         for (const [route, target] of Object.entries(legacyBlogRedirects)) {
-          const directory = resolve(__dirname, 'dist', route.replace(/^\//, ''));
-          mkdirSync(directory, { recursive: true });
-          writeFileSync(resolve(directory, 'index.html'), redirectHtml(target, outputBase));
+          writeRoute(route, redirectHtml(target, base));
         }
-        copyFileSync(index, fallback);
+        writeFileSync(resolve(outDir, '404.html'), html);
       },
     },
   ],

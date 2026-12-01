@@ -76,8 +76,8 @@ function CursorGlow() {
   return <div className="cursor-glow" style={{ left: pos.x, top: pos.y }} />;
 }
 
-export default function App() {
-  const [lang, setLang] = useState<Lang>(readPreferredLanguage);
+export default function App({ year }: { year: number }) {
+  const [lang, setLang] = useState<Lang>("pt");
   const { pathname, hash } = useLocation();
   const blogLang: Lang | null = /^\/en\/blog(?:\/|$)/i.test(pathname)
     ? "en"
@@ -85,6 +85,11 @@ export default function App() {
       ? "pt"
       : null;
   const activeLang = blogLang ?? lang;
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setLang(readPreferredLanguage()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   function changePreferredLanguage(nextLang: Lang) {
     setLang(nextLang);
@@ -139,7 +144,7 @@ export default function App() {
       </div>
 
       <WhatsAppButton lang={activeLang} />
-      <Footer lang={activeLang} />
+      <Footer lang={activeLang} year={year} />
     </div>
   );
 }

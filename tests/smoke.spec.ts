@@ -22,6 +22,23 @@ const routes = [
   '/terms',
 ];
 
+test('prerendered pages expose content and unique metadata without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    for (const route of routes) {
+      await page.goto(route === '/' ? route : `${route}/`);
+      const meta = resolvePageMeta(route, 'pt');
+      await expect(page.locator('#root main h1')).toHaveCount(1);
+      await expect(page).toHaveTitle(meta.title);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', meta.description);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', meta.canonical);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('language preference resolver honors saved choices and Portuguese browser variants', () => {
   expect(resolvePreferredLanguage('pt', ['en-US'])).toBe('pt');
   expect(resolvePreferredLanguage('en', ['pt-BR'])).toBe('en');

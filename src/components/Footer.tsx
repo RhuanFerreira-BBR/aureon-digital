@@ -4,6 +4,7 @@ import { contactEmail, contactHref } from "../lib/contact";
 
 interface FooterProps {
   lang: "en" | "pt";
+  year: number;
 }
 
 const t = {
@@ -57,7 +58,7 @@ const t = {
   },
 };
 
-export function Footer({ lang }: FooterProps) {
+export function Footer({ lang, year }: FooterProps) {
   const tx = t[lang];
   const email = contactEmail[lang];
 
@@ -142,7 +143,7 @@ export function Footer({ lang }: FooterProps) {
         {/* Bottom */}
         <div style={{ borderTop: "1px solid var(--border-dim)", paddingTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <p style={{ color: "var(--text-dim)", fontSize: 12 }}>
-            © {new Date().getFullYear()} AUREON. {tx.rights}
+            © {year} AUREON. {tx.rights}
           </p>
           <div style={{ display: "flex", gap: 24 }}>
             <Link to="/privacy" style={{ color: "var(--text-dim)", fontSize: 12, textDecoration: "none" }}

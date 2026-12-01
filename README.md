@@ -30,6 +30,8 @@ npm run test:visual
 
 ## Routes
 
+The build renders route content and metadata to static HTML. React hydrates that HTML in the browser.
+
 - `/`
 - `/services`
 - `/cases`
