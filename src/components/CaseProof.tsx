@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { LocalizedLink as Link } from "./LocalizedLink";
 import { cases, caseMediaUrl, caseText, type PortfolioCase } from "../lib/cases";
 
 interface CaseProofProps { lang: "en" | "pt"; }

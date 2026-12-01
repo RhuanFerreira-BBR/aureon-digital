@@ -1,36 +1,22 @@
-import type { SiteLang } from './seo';
+import type { SiteLang } from "./seo";
 
-export const languageStorageKey = 'aureon-language';
+export const siteLanguages = ["pt", "en"] as const;
+export const sitePages = ["/", "/services", "/about", "/faq", "/cases", "/blog", "/privacy", "/terms"] as const;
 
-export function resolvePreferredLanguage(saved: string | null, languages: readonly string[]): SiteLang {
-  if (saved === 'pt' || saved === 'en') return saved;
-  return languages.some((language) => language.toLowerCase().startsWith('pt')) ? 'pt' : 'en';
+const englishPrefix = /^\/en(?=\/|[?#]|$)/i;
+
+export function routeLanguage(pathname: string): SiteLang {
+  return englishPrefix.test(pathname) ? "en" : "pt";
 }
 
-export function readPreferredLanguage(): SiteLang {
-  let saved: string | null = null;
-
-  try {
-    saved = window.localStorage.getItem(languageStorageKey);
-  } catch {
-    // Storage can be unavailable in privacy-restricted browsers.
-  }
-
-  const languages = typeof navigator === 'undefined'
-    ? []
-    : navigator.languages?.length
-      ? navigator.languages
-      : navigator.language
-        ? [navigator.language]
-        : [];
-
-  return resolvePreferredLanguage(saved, languages);
+export function localPath(pathname: string): string {
+  return pathname.replace(englishPrefix, "") || "/";
 }
 
-export function savePreferredLanguage(lang: SiteLang): void {
-  try {
-    window.localStorage.setItem(languageStorageKey, lang);
-  } catch {
-    // The in-memory React state still applies the visitor's choice.
-  }
+export function localizedPath(path: string, lang: SiteLang): string {
+  if (!path.startsWith("/") || path.startsWith("//")) return path;
+
+  const local = localPath(path);
+  const route = /^[?#]/.test(local) ? `/${local}` : local;
+  return lang === "en" ? `/en${route}` : route;
 }

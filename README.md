@@ -31,6 +31,7 @@ npm run test:visual
 ## Routes
 
 The build renders route content and metadata to static HTML. React hydrates that HTML in the browser.
+Portuguese lives at the root and English at `/en/`. Articles keep their localized slugs, and the language selector links to the equivalent page. The build generates `dist/sitemap.xml` with reciprocal alternates. Update the route modification date in `vite.config.ts` when those pages change significantly. Article dates come from the blog catalog.
 
 - `/`
 - `/services`

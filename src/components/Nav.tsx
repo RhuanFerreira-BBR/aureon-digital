@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
+import { LocalizedLink as Link } from "./LocalizedLink";
 import { pairedBlogPath } from "../lib/blog";
+import { localPath, localizedPath } from "../lib/language";
 
 interface NavProps {
   lang: "en" | "pt";
-  onLanguageChange: (lang: "en" | "pt") => void;
 }
 
 const t = {
@@ -129,12 +130,12 @@ function ServicesDropdown({ lang, onClose }: { lang: "en" | "pt"; onClose: () =>
   );
 }
 
-export function Nav({ lang, onLanguageChange }: NavProps) {
+export function Nav({ lang }: NavProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
-  const { pathname: location } = useLocation();
-  const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
+  const location = localPath(pathname).replace(/\/+$/, "") || "/";
   const servicesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -150,7 +151,7 @@ export function Nav({ lang, onLanguageChange }: NavProps) {
     }, 0);
 
     return () => window.clearTimeout(id);
-  }, [location]);
+  }, [pathname]);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -163,16 +164,10 @@ export function Nav({ lang, onLanguageChange }: NavProps) {
   }, []);
 
   const isHome = location === "/";
-  const isCases = location.startsWith("/cases");
-  const isBlog = /^\/(?:en\/)?blog(?:\/|$)/i.test(location);
-  const blogHref = lang === "en" ? "/en/blog" : "/blog";
-
-  function changeLanguage() {
-    const target = lang === "en" ? "pt" : "en";
-    const paired = pairedBlogPath(location, target);
-    onLanguageChange(target);
-    if (paired) navigate(paired);
-  }
+  const isCases = /^\/cases(?:\/|$)/i.test(location);
+  const isBlog = /^\/blog(?:\/|$)/i.test(location);
+  const target = lang === "en" ? "pt" : "en";
+  const languageHref = pairedBlogPath(pathname, target) ?? localizedPath(location, target);
 
   return (
     <nav
@@ -233,7 +228,7 @@ export function Nav({ lang, onLanguageChange }: NavProps) {
             </Link>
 
             <Link
-              to={blogHref}
+              to="/blog"
               className={`nav-link ${isBlog ? "active" : ""}`}
               style={{ padding: "6px 12px", borderRadius: 4 }}
             >
@@ -260,20 +255,22 @@ export function Nav({ lang, onLanguageChange }: NavProps) {
           {/* Right */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             {/* Lang */}
-            <button
-              onClick={changeLanguage}
+            <RouterLink
+              to={{ pathname: languageHref, search, hash }}
+              hrefLang={target === "pt" ? "pt-BR" : "en"}
               style={{
                 background: "none", border: "1px solid rgba(212,160,23,0.2)",
                 borderRadius: 4, padding: "5px 11px", minWidth: 44, minHeight: 44,
                 color: "var(--text-muted)", fontSize: 11, fontWeight: 700,
                 letterSpacing: "0.1em", cursor: "pointer",
                 transition: "all 0.2s", fontFamily: "var(--font-display)",
+                display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none",
               }}
               onMouseEnter={e => { (e.target as HTMLElement).style.borderColor = "var(--gold)"; (e.target as HTMLElement).style.color = "var(--gold)"; }}
               onMouseLeave={e => { (e.target as HTMLElement).style.borderColor = "rgba(212,160,23,0.2)"; (e.target as HTMLElement).style.color = "var(--text-muted)"; }}
             >
               {lang === "en" ? "PT" : "EN"}
-            </button>
+            </RouterLink>
 
             {/* CTA */}
             <Link
@@ -333,7 +330,7 @@ export function Nav({ lang, onLanguageChange }: NavProps) {
           >
             {t[lang].cases}
           </Link>
-          <Link to={blogHref} style={{ textDecoration: "none", padding: "12px 12px", borderRadius: 6, color: isBlog ? "var(--text)" : "var(--text-muted)", fontSize: 16, fontFamily: "var(--font-display)", fontWeight: 600, display: "block" }}
+          <Link to="/blog" style={{ textDecoration: "none", padding: "12px 12px", borderRadius: 6, color: isBlog ? "var(--text)" : "var(--text-muted)", fontSize: 16, fontFamily: "var(--font-display)", fontWeight: 600, display: "block" }}
             onClick={() => setMenuOpen(false)}
           >
             {t[lang].blog}

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { LocalizedLink as Link } from "./LocalizedLink";
 import { BrandLogo } from "./BrandLogo";
 import { contactEmail, contactHref } from "../lib/contact";
 

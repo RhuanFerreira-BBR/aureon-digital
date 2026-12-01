@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { LocalizedLink as Link } from "./LocalizedLink";
 
 interface HeroProps {
   lang: "en" | "pt";

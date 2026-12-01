@@ -2,6 +2,7 @@
 
 import { blogIndexPath, blogPath, findBlogPost, posts, type BlogLang } from './blog';
 import { cases, caseText } from './cases';
+import { localPath, localizedPath, routeLanguage } from './language';
 
 export type SiteLang = 'en' | 'pt';
 
@@ -125,8 +126,16 @@ function blogAlternates(post?: (typeof posts)[number]) {
   return { pt, en, xDefault: pt };
 }
 
-export function resolvePageMeta(pathname: string, lang: SiteLang): PageMeta {
+function pageAlternates(path: string) {
+  const pt = `${siteUrl}${localizedPath(path, 'pt')}`;
+  const en = `${siteUrl}${localizedPath(path, 'en')}`;
+  return { pt, en, xDefault: pt };
+}
+
+export function resolvePageMeta(pathname: string): PageMeta {
   const normalizedPathname = normalizePathname(pathname);
+  const lang = routeLanguage(normalizedPathname);
+  const local = localPath(normalizedPathname);
   const blogMatch = normalizedPathname.match(/^\/(en\/)?blog(?:\/([^/]+))?$/i);
   if (blogMatch) {
     const blogLang: BlogLang = blogMatch[1] ? 'en' : 'pt';
@@ -191,18 +200,19 @@ export function resolvePageMeta(pathname: string, lang: SiteLang): PageMeta {
     );
   }
 
-  const caseSlug = normalizedPathname.match(/^\/cases\/([^/]+)$/i)?.[1];
+  const caseSlug = local.match(/^\/cases\/([^/]+)$/i)?.[1];
   if (caseSlug) {
     const item = cases.find(({ id }) => id.toLowerCase() === caseSlug.toLowerCase());
     if (item) {
-      return completeMeta(
+      const casePath = `/cases/${item.id}`;
+      return { ...completeMeta(
         {
           title: lang === 'pt'
             ? `Case ${item.client}: ${item.platform} | AUREON`
             : `${item.client} Case: ${item.platform} | AUREON`,
           description: caseText(item.summary, lang),
         },
-        `/cases/${item.id}`,
+        localizedPath(casePath, lang),
         lang,
         'index,follow',
         'article',
@@ -210,7 +220,7 @@ export function resolvePageMeta(pathname: string, lang: SiteLang): PageMeta {
           image: `${siteUrl}${item.heroImage.src}`,
           imageAlt: caseText(item.heroImage.alt, lang),
         },
-      );
+      ), alternates: pageAlternates(casePath) };
     }
 
     return completeMeta(
@@ -220,7 +230,7 @@ export function resolvePageMeta(pathname: string, lang: SiteLang): PageMeta {
           ? 'O case solicitado não foi encontrado.'
           : 'The requested case could not be found.',
       },
-      `/cases/${caseSlug}`,
+      localizedPath(`/cases/${caseSlug}`, lang),
       lang,
       'noindex,follow',
       'website',
@@ -228,10 +238,13 @@ export function resolvePageMeta(pathname: string, lang: SiteLang): PageMeta {
   }
 
   const canonicalPathname = Object.keys(pages[lang]).find(
-    (pagePathname) => pagePathname.toLowerCase() === normalizedPathname.toLowerCase(),
+    (pagePathname) => pagePathname.toLowerCase() === local.toLowerCase(),
   );
   if (canonicalPathname) {
-    return completeMeta(pages[lang][canonicalPathname], canonicalPathname, lang, 'index,follow', 'website');
+    return {
+      ...completeMeta(pages[lang][canonicalPathname], localizedPath(canonicalPathname, lang), lang, 'index,follow', 'website'),
+      alternates: pageAlternates(canonicalPathname),
+    };
   }
 
   return completeMeta(
@@ -297,8 +310,8 @@ function setSchema(schema?: PageMeta['schema']) {
   document.head.append(element);
 }
 
-export function applyPageMeta(pathname: string, lang: SiteLang) {
-  const meta = resolvePageMeta(pathname, lang);
+export function applyPageMeta(pathname: string) {
+  const meta = resolvePageMeta(pathname);
 
   document.documentElement.lang = meta.locale === 'pt_BR' ? 'pt-BR' : 'en';
   document.title = meta.title;

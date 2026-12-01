@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+import { LocalizedLink as Link } from "./LocalizedLink";
 
 import { blogIndexPath, blogPath, findBlogPost, posts, type BlogBlock, type BlogInlineLink, type BlogLang } from "../lib/blog";
 import { cases, caseMediaUrl, caseText } from "../lib/cases";

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactEventHandler } from "react";
-import { Link } from "react-router-dom";
+import { LocalizedLink as Link } from "./LocalizedLink";
 
 import { cases, caseMediaUrl, caseText, disciplineLabels, type PortfolioCase } from "../lib/cases";
 

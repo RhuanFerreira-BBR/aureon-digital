@@ -3,8 +3,9 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createServer, defineConfig, type ResolvedConfig } from 'vite';
 
-import { blogIndexPath, blogPath, legacyBlogRedirects, posts } from './src/lib/blog';
+import { blogPath, legacyBlogRedirects, posts } from './src/lib/blog';
 import { cases } from './src/lib/cases';
+import { localizedPath, siteLanguages, sitePages } from './src/lib/language';
 import { resolvePageMeta, type PageMeta } from './src/lib/seo';
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
@@ -18,6 +19,32 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({
 function replaceRequired(html: string, pattern: RegExp, replacement: string, label: string) {
   if (!pattern.test(html)) throw new Error(`Missing required ${label} in index.html`);
   return html.replace(pattern, () => replacement);
+}
+
+function alternateLinks({ pt, en, xDefault }: NonNullable<PageMeta['alternates']>) {
+  return [['pt-BR', pt], ['en', en], ['x-default', xDefault]];
+}
+
+function sitemap(pages: { meta: PageMeta; lastmod: string }[]) {
+  const urls = pages.map(({ meta, lastmod }) => {
+    const links = alternateLinks(meta.alternates!).map(([lang, href]) =>
+      `    <xhtml:link rel="alternate" hreflang="${lang}" href="${escapeHtml(href)}" />`,
+    );
+    return [
+      '  <url>',
+      `    <loc>${escapeHtml(meta.canonical)}</loc>`,
+      `    <lastmod>${lastmod}</lastmod>`,
+      ...links,
+      '  </url>',
+    ].join('\n');
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...urls,
+    '</urlset>',
+    '',
+  ].join('\n');
 }
 
 function withPageMeta(html: string, meta: PageMeta) {
@@ -48,11 +75,7 @@ function withPageMeta(html: string, meta: PageMeta) {
   tag('name', 'twitter:image', meta.image);
   tag('name', 'twitter:image:alt', meta.imageAlt);
   const additions = [
-    ...(meta.alternates ? [
-      ['pt-BR', meta.alternates.pt],
-      ['en', meta.alternates.en],
-      ['x-default', meta.alternates.xDefault],
-    ].map(([hreflang, href]) =>
+    ...(meta.alternates ? alternateLinks(meta.alternates).map(([hreflang, href]) =>
       `<link data-aureon-hreflang rel="alternate" hreflang="${hreflang}" href="${escapeHtml(href)}" />`,
     ) : []),
     ...(meta.schema ? [
@@ -96,12 +119,11 @@ export default defineConfig({
         const outDir = resolve(root, build.outDir);
         const html = readFileSync(resolve(outDir, 'index.html'), 'utf8');
         const routes = [
-          '/', '/services', '/about', '/faq', '/cases', '/privacy', '/terms',
-          ...cases.map(item => `/cases/${item.id}`),
-          blogIndexPath('pt'),
-          blogIndexPath('en'),
-          ...posts.flatMap(post => [blogPath(post, 'pt'), blogPath(post, 'en')]),
-        ];
+          ...[...sitePages, ...cases.map(item => `/cases/${item.id}`)].flatMap(path =>
+            siteLanguages.map(lang => ({ route: localizedPath(path, lang), lastmod: '2026-12-01' })),
+          ),
+          ...posts.flatMap(post => siteLanguages.map(lang => ({ route: blogPath(post, lang), lastmod: post.modified }))),
+        ].map(page => ({ ...page, meta: resolvePageMeta(page.route) }));
         const writeRoute = (route: string, page: string) => {
           const directory = resolve(outDir, route.slice(1));
           mkdirSync(directory, { recursive: true });
@@ -117,11 +139,10 @@ export default defineConfig({
             render: (pathname: string, year: number) => string;
           };
           const year = new Date().getFullYear();
-          for (const route of routes) {
+          for (const { route, meta } of routes) {
             const pathname = `${base.replace(/\/$/, '')}${route}`;
-            const lang = route.startsWith('/en/') ? 'en' : 'pt';
             const content = render(pathname, year);
-            const page = withPageMeta(html, resolvePageMeta(route, lang));
+            const page = withPageMeta(html, meta);
             writeRoute(route, replaceRequired(
               page,
               /<div id="root"><\/div>/,
@@ -135,6 +156,7 @@ export default defineConfig({
         for (const [route, target] of Object.entries(legacyBlogRedirects)) {
           writeRoute(route, redirectHtml(target, base));
         }
+        writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap(routes));
         writeFileSync(resolve(outDir, '404.html'), html);
       },
     },

@@ -4,7 +4,6 @@ import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { cases } from '../src/lib/cases';
 import { blogIndexPath, blogPath, findBlogPost, legacyBlogRedirects, pairedBlogPath, posts } from '../src/lib/blog';
-import { languageStorageKey } from '../src/lib/language';
 import { resolvePageMeta } from '../src/lib/seo';
 import { splitParagraphLinks } from '../src/components/PostDetailPage';
 
@@ -112,7 +111,7 @@ test('blog route helpers preserve paired articles', () => {
 });
 
 test('localized article metadata has alternates and schema', () => {
-  const meta = resolvePageMeta('/en/blog/seo-geo-ai-search', 'en');
+  const meta = resolvePageMeta('/en/blog/seo-geo-ai-search');
   expect(meta.canonical).toBe('https://aureondigital.co/en/blog/seo-geo-ai-search');
   expect(meta.alternates).toEqual({
     pt: 'https://aureondigital.co/blog/seo-geo-busca-ia',
@@ -123,13 +122,13 @@ test('localized article metadata has alternates and schema', () => {
 });
 
 test('opposite-locale slugs resolve canonical article metadata', () => {
-  const portuguese = resolvePageMeta('/blog/website-conversion-strategy', 'pt');
+  const portuguese = resolvePageMeta('/blog/website-conversion-strategy');
   expect(portuguese.canonical).toBe('https://aureondigital.co/blog/site-que-converte');
   expect(portuguese.robots).toBe('index,follow');
   expect(portuguese.schema).toMatchObject({ '@type': 'Article', inLanguage: 'pt-BR' });
   expect(portuguese.alternates?.en).toBe('https://aureondigital.co/en/blog/website-conversion-strategy');
 
-  const english = resolvePageMeta('/en/blog/site-que-converte', 'en');
+  const english = resolvePageMeta('/en/blog/site-que-converte');
   expect(english.canonical).toBe('https://aureondigital.co/en/blog/website-conversion-strategy');
   expect(english.robots).toBe('index,follow');
   expect(english.schema).toMatchObject({ '@type': 'Article', inLanguage: 'en' });
@@ -137,7 +136,7 @@ test('opposite-locale slugs resolve canonical article metadata', () => {
 });
 
 test('unknown blog metadata is localized and excluded from the index', () => {
-  const meta = resolvePageMeta('/en/blog/unknown/', 'pt');
+  const meta = resolvePageMeta('/en/blog/unknown/');
   expect(meta.title).toBe('Article not found | AUREON');
   expect(meta.canonical).toBe('https://aureondigital.co/en/blog/unknown');
   expect(meta.robots).toBe('noindex,follow');
@@ -145,7 +144,7 @@ test('unknown blog metadata is localized and excluded from the index', () => {
 });
 
 test('localized blog indexes have paired canonicals', () => {
-  const meta = resolvePageMeta('/EN/BLOG/', 'pt');
+  const meta = resolvePageMeta('/EN/BLOG/');
   expect(meta.title).toBe('Web Design, SEO and GEO Blog | AUREON');
   expect(meta.canonical).toBe('https://aureondigital.co/en/blog');
   expect(meta.alternates).toEqual({
@@ -157,7 +156,7 @@ test('localized blog indexes have paired canonicals', () => {
 });
 
 test('sitemap matches both localized blog catalogs', async () => {
-  const xml = await readFile(join(process.cwd(), 'public/sitemap.xml'), 'utf8');
+  const xml = await readFile(join(process.cwd(), 'dist/sitemap.xml'), 'utf8');
   const urls = [...xml.matchAll(/<loc>(https:\/\/aureondigital\.co\/(?:en\/)?blog[^<]*)<\/loc>/g)]
     .map(([, url]) => url);
 
@@ -170,12 +169,22 @@ test('sitemap matches both localized blog catalogs', async () => {
     ]),
   ]);
   expect(xml).not.toContain('geo-vs-seo-2025');
+  expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+  for (const entry of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const [, loc] = entry[1].match(/<loc>([^<]+)<\/loc>/)!;
+    const meta = resolvePageMeta(new URL(loc).pathname);
+    expect(meta.canonical).toBe(loc);
+    expect(entry[1]).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    expect(entry[1]).toContain(`hreflang="pt-BR" href="${meta.alternates?.pt}"`);
+    expect(entry[1]).toContain(`hreflang="en" href="${meta.alternates?.en}"`);
+    expect(entry[1]).toContain(`hreflang="x-default" href="${meta.alternates?.pt}"`);
+  }
 });
 
 test('root build emits complete localized static blog heads', async () => {
   for (const { route, lang, article } of staticBlogPages) {
     const path = join(process.cwd(), 'dist', route.slice(1), 'index.html');
-    const meta = resolvePageMeta(route, lang);
+    const meta = resolvePageMeta(route);
     expect(existsSync(path), path).toBeTruthy();
 
     const html = await readFile(path, 'utf8');
@@ -453,7 +462,7 @@ test('language selector preserves the article', async ({ page }) => {
   expect(post).toBeDefined();
   await page.goto('/blog/seo-geo-busca-ia');
   await expect(page.getByRole('heading', { level: 1, name: post?.locales.pt.title })).toBeVisible();
-  const englishButton = page.getByRole('button', { name: 'EN', exact: true });
+  const englishButton = page.getByRole('link', { name: 'EN', exact: true });
   const englishBox = await englishButton.boundingBox();
   expect(englishBox).not.toBeNull();
   expect(englishBox?.width).toBeGreaterThanOrEqual(44);
@@ -461,7 +470,7 @@ test('language selector preserves the article', async ({ page }) => {
   await englishButton.click();
   await expect(page).toHaveURL(/\/en\/blog\/seo-geo-ai-search$/);
   await expect(page.getByRole('heading', { level: 1, name: post?.locales.en.title })).toBeVisible();
-  const portugueseButton = page.getByRole('button', { name: 'PT', exact: true });
+  const portugueseButton = page.getByRole('link', { name: 'PT', exact: true });
   const portugueseBox = await portugueseButton.boundingBox();
   expect(portugueseBox).not.toBeNull();
   expect(portugueseBox?.width).toBeGreaterThanOrEqual(44);
@@ -474,29 +483,25 @@ test('language selector preserves the article', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: post?.locales.en.title })).toBeVisible();
 });
 
-test('explicit blog locale does not overwrite the saved general preference', async ({ page }) => {
-  await page.addInitScript((key) => localStorage.setItem(key, 'pt'), languageStorageKey);
-
+test('internal links keep the English blog visitor on English URLs', async ({ page }) => {
   await page.goto('/en/blog');
   await expect(page.getByRole('heading', { level: 1, name: 'Content built to be found — and chosen.' })).toBeVisible();
-  expect(await page.evaluate((key) => localStorage.getItem(key), languageStorageKey)).toBe('pt');
-
   await page.getByRole('contentinfo').getByRole('link', { name: 'About', exact: true }).click();
-  await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Construímos marcas que são encontradas.' })).toBeVisible();
+  await expect(page).toHaveURL('/en/about');
+  await expect(page.getByRole('heading', { level: 1, name: 'We build brands that get found.' })).toBeVisible();
 });
 
 test('mixed-case blog routes keep the URL locale and paired navigation', async ({ page }) => {
   const post = findBlogPost('seo-geo-ai-search', 'en');
   await page.goto('/EN/BLOG/');
   await expect(page.getByRole('heading', { level: 1, name: 'Content built to be found — and chosen.' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'PT', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'PT', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'PT', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'PT', exact: true }).click();
   await expect(page).toHaveURL(/\/blog$/);
 
   await page.goto('/EN/BLOG/seo-geo-ai-search');
   await expect(page.getByRole('heading', { level: 1, name: post?.locales.en.title })).toBeVisible();
-  await page.getByRole('button', { name: 'PT', exact: true }).click();
+  await page.getByRole('link', { name: 'PT', exact: true }).click();
   await expect(page).toHaveURL(/\/blog\/seo-geo-busca-ia$/);
 });
 
@@ -516,7 +521,7 @@ test('opposite-locale slugs redirect to the canonical article route', async ({ p
 
 test('article head stays idempotent after language navigation', async ({ page }) => {
   await page.goto('/blog/site-que-converte');
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
   await expect(page.locator('link[data-aureon-hreflang]')).toHaveCount(3);
   await expect(page.locator('script#article-jsonld')).toHaveCount(1);
@@ -528,6 +533,6 @@ test('article metadata is removed after leaving the blog', async ({ page }) => {
   await expect(page.locator('script#article-jsonld')).toHaveCount(1);
   await page.getByRole('contentinfo').getByRole('link', { name: 'Sobre', exact: true }).click();
   await expect(page).toHaveURL(/\/about$/);
-  await expect(page.locator('link[data-aureon-hreflang]')).toHaveCount(0);
+  await expect(page.locator('link[data-aureon-hreflang]')).toHaveCount(3);
   await expect(page.locator('script#article-jsonld')).toHaveCount(0);
 });

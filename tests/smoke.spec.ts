@@ -5,8 +5,9 @@ import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { contactHref } from '../src/lib/contact';
+import { pairedBlogPath } from '../src/lib/blog';
 import { cases, caseMediaUrl, caseText, disciplineLabels } from '../src/lib/cases';
-import { languageStorageKey, resolvePreferredLanguage } from '../src/lib/language';
+import { localizedPath, routeLanguage, siteLanguages } from '../src/lib/language';
 import { resolvePageMeta } from '../src/lib/seo';
 
 const routes = [
@@ -26,11 +27,16 @@ test('prerendered pages expose content and unique metadata without JavaScript', 
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    for (const route of routes) {
-      await page.goto(route === '/' ? route : `${route}/`);
-      const meta = resolvePageMeta(route, 'pt');
+    for (const route of siteLanguages.flatMap(lang => routes.map(path => pairedBlogPath(path, lang) ?? localizedPath(path, lang)))) {
+      await page.goto(route.endsWith('/') ? route : `${route}/`);
+      const meta = resolvePageMeta(route);
       await expect(page.locator('#root main h1')).toHaveCount(1);
       await expect(page).toHaveTitle(meta.title);
+      await expect(page.locator('html')).toHaveAttribute('lang', routeLanguage(route) === 'en' ? 'en' : 'pt-BR');
+      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', meta.locale);
+      await expect(page.locator('link[hreflang="pt-BR"]')).toHaveAttribute('href', meta.alternates!.pt);
+      await expect(page.locator('link[hreflang="en"]')).toHaveAttribute('href', meta.alternates!.en);
+      await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute('href', meta.alternates!.pt);
       await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', meta.description);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', meta.canonical);
     }
@@ -39,65 +45,34 @@ test('prerendered pages expose content and unique metadata without JavaScript', 
   }
 });
 
-test('language preference resolver honors saved choices and Portuguese browser variants', () => {
-  expect(resolvePreferredLanguage('pt', ['en-US'])).toBe('pt');
-  expect(resolvePreferredLanguage('en', ['pt-BR'])).toBe('en');
-  expect(resolvePreferredLanguage(null, ['fr-FR', 'pt-PT'])).toBe('pt');
-  expect(resolvePreferredLanguage(null, ['PT-br'])).toBe('pt');
-  expect(resolvePreferredLanguage('invalid', ['en-GB'])).toBe('en');
-  expect(resolvePreferredLanguage(null, [])).toBe('en');
+test('the locale prefix matches a full URL segment', () => {
+  expect(routeLanguage('/EN/services')).toBe('en');
+  expect(routeLanguage('/enquiry')).toBe('pt');
+  expect(localizedPath('/#contact', 'en')).toBe('/en/#contact');
 });
 
-test('English browser preferences start the general site in English', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ['en-US'] });
-    Object.defineProperty(navigator, 'language', { configurable: true, get: () => 'en-US' });
-  });
-
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: /We make you/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'PT', exact: true })).toBeVisible();
+test('the URL wins over browser preferences and legacy storage', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, locale: 'en-US' });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('aureon-language', 'en'));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /Fazemos você/ })).toBeVisible();
+    await page.goto('/en/');
+    await expect(page.getByRole('heading', { name: /We make you/ })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
-test('storage read failures still start the general site in English', async ({ page }) => {
-  await page.addInitScript(() => {
-    Storage.prototype.getItem = () => { throw new Error('storage read failed'); };
-    Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ['en-US'] });
-    Object.defineProperty(navigator, 'language', { configurable: true, get: () => 'en-US' });
-  });
-
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: /We make you/ })).toBeVisible();
-});
-
-test('saved manual language overrides the browser preference', async ({ page }) => {
-  await page.addInitScript((key) => {
-    localStorage.setItem(key, 'pt');
-    Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ['en-US'] });
-  }, languageStorageKey);
-
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Fazemos você/ })).toBeVisible();
-});
-
-test('manual language choice survives reload', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /We make you/ })).toBeVisible();
-  expect(await page.evaluate((key) => localStorage.getItem(key), languageStorageKey)).toBe('en');
-
+test('language navigation preserves the page, query and fragment across reloads', async ({ page }) => {
+  await page.goto('/services/?source=campaign#seo');
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
+  await expect(page).toHaveURL('/en/services?source=campaign#seo');
   await page.reload();
-  await expect(page.getByRole('heading', { name: /We make you/ })).toBeVisible();
-});
-
-test('storage write failures still change the current session language', async ({ page }) => {
-  await page.addInitScript(() => {
-    Storage.prototype.setItem = () => { throw new Error('storage write failed'); };
-  });
-
-  await page.goto('/');
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /We make you/ })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('link', { name: 'PT', exact: true }).click();
+  await expect(page).toHaveURL('/services?source=campaign#seo');
 });
 
 for (const route of routes) {
@@ -196,7 +171,7 @@ test('Pages workflow tests subpath media after building its dist', async () => {
 });
 
 test('real case metadata is indexable and uses local social media', async ({ page }) => {
-  const meta = resolvePageMeta('/cases/dove-global-aem', 'pt');
+  const meta = resolvePageMeta('/cases/dove-global-aem');
 
   expect(meta.title).toContain('Dove');
   expect(meta.description).toContain('AEM');
@@ -213,12 +188,12 @@ test('real case metadata is indexable and uses local social media', async ({ pag
 });
 
 test('localizes case social image alt text', () => {
-  expect(resolvePageMeta('/cases/dove-global-aem', 'pt').imageAlt).toBe('Página inicial do projeto Dove');
-  expect(resolvePageMeta('/cases/dove-global-aem', 'en').imageAlt).toBe('Dove project homepage');
+  expect(resolvePageMeta('/cases/dove-global-aem').imageAlt).toBe('Página inicial do projeto Dove');
+  expect(resolvePageMeta('/en/cases/dove-global-aem').imageAlt).toBe('Dove project homepage');
 });
 
 test('every real case resolves unique indexable metadata', () => {
-  const metadata = cases.map(({ id }) => resolvePageMeta(`/cases/${id.toUpperCase()}`, 'en'));
+  const metadata = cases.map(({ id }) => resolvePageMeta(`/cases/${id.toUpperCase()}`));
 
   expect(new Set(metadata.map(({ title }) => title)).size).toBe(14);
   for (const [index, meta] of metadata.entries()) {
@@ -254,7 +229,7 @@ test('uppercase real case route renders the canonical Dove case', async ({ page 
 
 test('build emits a static cases index for direct Hostinger requests', async () => {
   const html = await readFile(resolve(process.cwd(), 'dist', 'cases', 'index.html'), 'utf8');
-  const meta = resolvePageMeta('/cases', 'pt');
+  const meta = resolvePageMeta('/cases');
 
   expect(html).toContain('<html lang="pt-BR">');
   expect(html).toContain(`<title>${meta.title}</title>`);
@@ -269,7 +244,7 @@ test('build emits static Portuguese social metadata for every real case', async 
 
   expect(rootAssets).toHaveLength(2);
   for (const item of cases) {
-    const meta = resolvePageMeta(`/cases/${item.id}`, 'pt');
+    const meta = resolvePageMeta(`/cases/${item.id}`);
     const html = await readFile(resolve(process.cwd(), 'dist', 'cases', item.id, 'index.html'), 'utf8');
 
     expect(html).toContain('<html lang="pt-BR">');
@@ -304,7 +279,7 @@ test('root build ships default Twitter metadata without JavaScript', async () =>
 });
 
 test('sitemap case slugs exactly match the portfolio catalog', async () => {
-  const sitemap = await readFile(resolve(process.cwd(), 'public', 'sitemap.xml'), 'utf8');
+  const sitemap = await readFile(resolve(process.cwd(), 'dist', 'sitemap.xml'), 'utf8');
   const slugs = [...sitemap.matchAll(/<loc>https:\/\/aureondigital\.co\/cases\/([^<]+)<\/loc>/g)]
     .map(([, slug]) => slug);
 
@@ -334,7 +309,7 @@ test('homepage consolidates proof around real linked cases', async ({ page }) =>
 
 test('case proof follows the language selector', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
 
   const proof = page.locator('[data-case-proof]');
   await expect(proof.getByRole('heading', { name: 'Work you can explore.' })).toBeVisible();
@@ -377,7 +352,7 @@ test('about removes unsupported aggregate claims in both languages', async ({ pa
     await expect(page.getByText(claim, { exact: true })).toHaveCount(0);
   }
 
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   for (const claim of ['40+', '3×', '4–8wk', '100%', 'Projects delivered', 'Average organic growth']) {
     await expect(page.getByText(claim, { exact: true })).toHaveCount(0);
   }
@@ -433,7 +408,7 @@ test('case modules expose project-specific proof', async ({ page }) => {
 
 test('case detail follows the language selector', async ({ page }) => {
   await page.goto('/cases/arctic-fox-headless-commerce');
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Headless commerce');
   await expect(page.getByText('Indicative impact — unaudited estimates', { exact: true })).toBeVisible();
@@ -515,27 +490,27 @@ for (const route of ['/services/', '/Services']) {
 }
 
 test('normalizes SEO metadata canonical without leaving the site origin', () => {
-  const malicious = resolvePageMeta('//evil.example/path', 'pt');
+  const malicious = resolvePageMeta('//evil.example/path');
   expect(malicious.canonical).toBe('https://aureondigital.co/evil.example/path');
   expect(malicious.robots).toBe('noindex,follow');
 
-  expect(() => resolvePageMeta('//', 'pt')).not.toThrow();
-  expect(new URL(resolvePageMeta('//', 'pt').canonical).origin).toBe('https://aureondigital.co');
+  expect(() => resolvePageMeta('//')).not.toThrow();
+  expect(new URL(resolvePageMeta('//').canonical).origin).toBe('https://aureondigital.co');
 });
 
 test('normalizes trailing slashes for dynamic SEO metadata', () => {
-  const post = resolvePageMeta('/blog/site-que-converte/', 'pt');
+  const post = resolvePageMeta('/blog/site-que-converte/');
   expect(post.type).toBe('article');
   expect(post.robots).toBe('index,follow');
   expect(post.canonical).toBe('https://aureondigital.co/blog/site-que-converte');
 
-  const caseMeta = resolvePageMeta('/cases/techbrasil-seo/', 'pt');
+  const caseMeta = resolvePageMeta('/cases/techbrasil-seo/');
   expect(caseMeta.robots).toBe('noindex,follow');
   expect(caseMeta.canonical).toBe('https://aureondigital.co/cases/techbrasil-seo');
 });
 
 test('normalizes mixed-case blog prefix in SEO metadata', () => {
-  const meta = resolvePageMeta('/Blog/site-que-converte', 'pt');
+  const meta = resolvePageMeta('/Blog/site-que-converte');
   expect(meta.title).toBe('Como transformar tráfego em oportunidades qualificadas | AUREON');
   expect(meta.robots).toBe('index,follow');
   expect(meta.type).toBe('article');
@@ -543,7 +518,7 @@ test('normalizes mixed-case blog prefix in SEO metadata', () => {
 });
 
 test('normalizes mixed-case unknown routes in SEO metadata', () => {
-  const meta = resolvePageMeta('/Cases/techbrasil-seo', 'pt');
+  const meta = resolvePageMeta('/Cases/techbrasil-seo');
   expect(meta.title).toBe('Case não encontrado | AUREON');
   expect(meta.robots).toBe('noindex,follow');
   expect(meta.canonical).toBe('https://aureondigital.co/cases/techbrasil-seo');
@@ -551,7 +526,7 @@ test('normalizes mixed-case unknown routes in SEO metadata', () => {
 
 test('keeps SEO metadata idempotent after changing language', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page).toHaveTitle('AUREON | Web Design, SEO and GEO');
 
   for (const selector of [
@@ -621,7 +596,7 @@ test('contact href uses the approved localized inboxes', () => {
 test('contact service selection uses the corresponding localized label after a language change', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Serviço').selectOption({ label: 'Estratégia Completa' });
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
 
   const service = page.getByLabel('Service');
   await expect(service).toHaveValue('3');

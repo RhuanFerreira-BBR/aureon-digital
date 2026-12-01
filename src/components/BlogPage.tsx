@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { LocalizedLink as Link } from "./LocalizedLink";
 
 import { blogPath, posts, type BlogLang, type BlogPost } from "../lib/blog";
 import { caseMediaUrl } from "../lib/cases";

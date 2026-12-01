@@ -19,7 +19,7 @@ import { AboutPage } from "./pages/AboutPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { TermsPage } from "./pages/TermsPage";
-import { readPreferredLanguage, savePreferredLanguage } from "./lib/language";
+import { localizedPath, routeLanguage } from "./lib/language";
 import { applyPageMeta, type SiteLang } from "./lib/seo";
 
 type Lang = SiteLang;
@@ -77,28 +77,13 @@ function CursorGlow() {
 }
 
 export default function App({ year }: { year: number }) {
-  const [lang, setLang] = useState<Lang>("pt");
   const { pathname, hash } = useLocation();
-  const blogLang: Lang | null = /^\/en\/blog(?:\/|$)/i.test(pathname)
-    ? "en"
-    : /^\/blog(?:\/|$)/i.test(pathname)
-      ? "pt"
-      : null;
-  const activeLang = blogLang ?? lang;
+  const activeLang = routeLanguage(pathname);
+  const path = (route: string) => localizedPath(route, activeLang);
 
   useEffect(() => {
-    const id = window.setTimeout(() => setLang(readPreferredLanguage()), 0);
-    return () => window.clearTimeout(id);
-  }, []);
-
-  function changePreferredLanguage(nextLang: Lang) {
-    setLang(nextLang);
-    savePreferredLanguage(nextLang);
-  }
-
-  useEffect(() => {
-    applyPageMeta(pathname, activeLang);
-  }, [pathname, activeLang]);
+    applyPageMeta(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (hash) {
@@ -115,22 +100,20 @@ export default function App({ year }: { year: number }) {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--void)" }}>
       <ScrollProgress />
       <CursorGlow />
-      <Nav lang={activeLang} onLanguageChange={changePreferredLanguage} />
+      <Nav lang={activeLang} />
 
       <div style={{ flex: 1 }}>
         <Routes>
-          <Route path="/" element={<HomePage lang={activeLang} />} />
-          <Route path="/cases" element={<CasesPage lang={activeLang} />} />
-          <Route path="/cases/:id" element={<CaseDetailRoute lang={activeLang} />} />
-          <Route path="/blog" element={<BlogPage lang="pt" />} />
-          <Route path="/blog/:id" element={<PostDetailRoute lang="pt" />} />
-          <Route path="/en/blog" element={<BlogPage lang="en" />} />
-          <Route path="/en/blog/:id" element={<PostDetailRoute lang="en" />} />
-          <Route path="/faq" element={<FaqPage lang={activeLang} />} />
-          <Route path="/about" element={<AboutPage lang={activeLang} />} />
-          <Route path="/services" element={<ServicesPage lang={activeLang} />} />
-          <Route path="/privacy" element={<PrivacyPage lang={activeLang} />} />
-          <Route path="/terms" element={<TermsPage lang={activeLang} />} />
+          <Route path={path("/")} element={<HomePage lang={activeLang} />} />
+          <Route path={path("/cases")} element={<CasesPage lang={activeLang} />} />
+          <Route path={path("/cases/:id")} element={<CaseDetailRoute lang={activeLang} />} />
+          <Route path={path("/blog")} element={<BlogPage lang={activeLang} />} />
+          <Route path={path("/blog/:id")} element={<PostDetailRoute lang={activeLang} />} />
+          <Route path={path("/faq")} element={<FaqPage lang={activeLang} />} />
+          <Route path={path("/about")} element={<AboutPage lang={activeLang} />} />
+          <Route path={path("/services")} element={<ServicesPage lang={activeLang} />} />
+          <Route path={path("/privacy")} element={<PrivacyPage lang={activeLang} />} />
+          <Route path={path("/terms")} element={<TermsPage lang={activeLang} />} />
           <Route
             path="*"
             element={
