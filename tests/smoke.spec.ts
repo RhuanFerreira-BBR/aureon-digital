@@ -632,10 +632,11 @@ test('serves favicon', async ({ request }) => {
 
 test('Hostinger build includes an Apache error document and static route rewrites', async () => {
   const fallback = await readFile(resolve(process.cwd(), 'dist', '.htaccess'), 'utf8');
+  const englishFallback = await readFile(resolve(process.cwd(), 'dist', 'en', '.htaccess'), 'utf8');
 
   expect(fallback).toContain('RewriteEngine On');
   expect(fallback).toContain('ErrorDocument 404 /404.html');
-  expect(fallback).toContain('ErrorDocument 404 /en/404.html');
+  expect(englishFallback).toContain('ErrorDocument 404 /en/404.html');
   expect(fallback).toContain('RewriteCond %{REQUEST_FILENAME}/index.html -f');
   expect(fallback).not.toMatch(/RewriteRule[^\n]+\s\/index\.html\s/);
 });
