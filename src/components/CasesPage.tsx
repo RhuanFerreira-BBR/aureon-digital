@@ -82,9 +82,7 @@ export function CasesPage({ lang }: CasesPageProps) {
         <div style={{ position: "relative", zIndex: 1, maxWidth: 1280, margin: "0 auto", padding: "0 32px" }}>
           {/* Breadcrumb */}
           <div className="reveal" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 32 }}>
-            <Link to="/" style={{ textDecoration: "none", color: "var(--text-dim)", fontSize: 12, transition: "color 0.2s" }}
-              onMouseEnter={e => (e.currentTarget.style.color = "var(--text-muted)")}
-              onMouseLeave={e => (e.currentTarget.style.color = "var(--text-dim)")}
+            <Link to="/" className="case-breadcrumb-link" style={{ textDecoration: "none", fontSize: 12, transition: "color 0.2s" }}
             >
               {t[lang].breadcrumb}
             </Link>
@@ -152,7 +150,7 @@ export function CasesPage({ lang }: CasesPageProps) {
           {/* Cases list */}
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {filtered.map((c, i) => (
-              <Link key={c.id} to={`/cases/${c.id}`} data-case-card style={{ textDecoration: "none" }}>
+              <Link key={c.id} to={`/cases/${c.id}`} className="case-list-link" data-case-card style={{ textDecoration: "none" }}>
                 <div
                   className="case-list-item"
                   style={{
@@ -161,29 +159,14 @@ export function CasesPage({ lang }: CasesPageProps) {
                     gap: 40,
                     alignItems: "center",
                     padding: "32px 36px",
-                    background: "var(--surface)",
-                    border: "1px solid var(--border-dim)",
                     transition: "all 0.3s ease",
                     transitionDelay: `${i * 50}ms`,
                     cursor: "pointer",
                   }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.borderColor = "rgba(212,160,23,0.35)";
-                    e.currentTarget.style.background = "var(--surface2)";
-                    e.currentTarget.style.transform = "translateX(4px)";
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.borderColor = "var(--border-dim)";
-                    e.currentTarget.style.background = "var(--surface)";
-                    e.currentTarget.style.transform = "translateX(0)";
-                  }}
                 >
                   {/* Image */}
                   <div style={{ height: 180, borderRadius: 4, overflow: "hidden", position: "relative", flexShrink: 0 }}>
-                    <PortfolioImage image={c.heroImage} lang={lang} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }}
-                      onMouseEnter={e => (e.currentTarget.style.transform = "scale(1.06)")}
-                      onMouseLeave={e => (e.currentTarget.style.transform = "scale(1)")}
-                    />
+                    <PortfolioImage image={c.heroImage} lang={lang} className="case-list-image" style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }} />
                     <div style={{ position: "absolute", inset: 0, background: `linear-gradient(135deg, ${c.accent}30 0%, transparent 60%)` }} />
                     {/* Tag overlay */}
                     <div className="tag" style={{ position: "absolute", top: 10, left: 10 }}>{c.platform}</div>

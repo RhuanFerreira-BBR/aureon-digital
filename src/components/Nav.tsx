@@ -47,6 +47,7 @@ const t = {
 function ServicesDropdown({ lang, onClose }: { lang: "en" | "pt"; onClose: () => void }) {
   return (
     <div
+      id="services-menu"
       style={{
         position: "absolute",
         top: "calc(100% + 8px)",
@@ -73,10 +74,9 @@ function ServicesDropdown({ lang, onClose }: { lang: "en" | "pt"; onClose: () =>
         <Link
           key={i}
           to={item.href}
+          className="services-dropdown-item"
           onClick={onClose}
           style={{ textDecoration: "none", display: "block", padding: "12px 16px", borderRadius: 6, transition: "background 0.2s" }}
-          onMouseEnter={e => (e.currentTarget.style.background = "rgba(212,160,23,0.07)")}
-          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{
@@ -114,10 +114,9 @@ function ServicesDropdown({ lang, onClose }: { lang: "en" | "pt"; onClose: () =>
       <div style={{ margin: "8px 0", height: 1, background: "rgba(212,160,23,0.1)" }} />
       <Link
         to="/#process"
+        className="services-dropdown-process"
         onClick={onClose}
-        style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8, padding: "10px 16px", borderRadius: 6, color: "var(--text-muted)", fontSize: 12, transition: "all 0.2s" }}
-        onMouseEnter={e => { e.currentTarget.style.color = "var(--text)"; e.currentTarget.style.background = "rgba(212,160,23,0.05)"; }}
-        onMouseLeave={e => { e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.background = "transparent"; }}
+        style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8, padding: "10px 16px", borderRadius: 6, fontSize: 12, transition: "all 0.2s" }}
       >
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
           <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.2" />
@@ -137,6 +136,7 @@ export function Nav({ lang }: NavProps) {
   const { pathname, search, hash } = useLocation();
   const location = localPath(pathname).replace(/\/+$/, "") || "/";
   const servicesRef = useRef<HTMLDivElement>(null);
+  const servicesButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -162,6 +162,18 @@ export function Nav({ lang }: NavProps) {
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
+
+  useEffect(() => {
+    if (!servicesOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setServicesOpen(false);
+        servicesButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [servicesOpen]);
 
   const isHome = location === "/";
   const isCases = /^\/cases(?:\/|$)/i.test(location);
@@ -195,18 +207,20 @@ export function Nav({ lang }: NavProps) {
             {/* Services dropdown */}
             <div ref={servicesRef} style={{ position: "relative" }}>
               <button
+                ref={servicesButtonRef}
+                className={`services-toggle ${(servicesOpen || isHome) ? "active" : ""}`}
+                aria-expanded={servicesOpen}
+                aria-haspopup="true"
+                aria-controls={servicesOpen ? "services-menu" : undefined}
                 onClick={() => setServicesOpen(v => !v)}
                 style={{
                   background: "none", border: "none", cursor: "pointer",
                   display: "flex", alignItems: "center", gap: 5,
                   padding: "6px 12px", borderRadius: 4,
-                  color: (servicesOpen || isHome) ? "var(--text)" : "var(--text-muted)",
                   fontSize: 13, fontWeight: 500, letterSpacing: "0.05em",
                   textTransform: "uppercase", fontFamily: "var(--font-body)",
                   transition: "color 0.2s",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.color = "var(--text)")}
-                onMouseLeave={e => { if (!servicesOpen) e.currentTarget.style.color = isHome ? "var(--text)" : "var(--text-muted)"; }}
               >
                 {t[lang].services}
                 <svg
@@ -257,17 +271,16 @@ export function Nav({ lang }: NavProps) {
             {/* Lang */}
             <RouterLink
               to={{ pathname: languageHref, search, hash }}
+              className="language-toggle"
               hrefLang={target === "pt" ? "pt-BR" : "en"}
               style={{
-                background: "none", border: "1px solid rgba(212,160,23,0.2)",
+                background: "none",
                 borderRadius: 4, padding: "5px 11px", minWidth: 44, minHeight: 44,
-                color: "var(--text-muted)", fontSize: 11, fontWeight: 700,
+                fontSize: 11, fontWeight: 700,
                 letterSpacing: "0.1em", cursor: "pointer",
                 transition: "all 0.2s", fontFamily: "var(--font-display)",
                 display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none",
               }}
-              onMouseEnter={e => { (e.target as HTMLElement).style.borderColor = "var(--gold)"; (e.target as HTMLElement).style.color = "var(--gold)"; }}
-              onMouseLeave={e => { (e.target as HTMLElement).style.borderColor = "rgba(212,160,23,0.2)"; (e.target as HTMLElement).style.color = "var(--text-muted)"; }}
             >
               {lang === "en" ? "PT" : "EN"}
             </RouterLink>
@@ -288,6 +301,8 @@ export function Nav({ lang }: NavProps) {
             <button
               className="mobile-menu-btn"
               aria-label={menuOpen ? (lang === "pt" ? "Fechar menu" : "Close menu") : (lang === "pt" ? "Abrir menu" : "Open menu")}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
               onClick={() => setMenuOpen(!menuOpen)}
               style={{ background: "none", border: "none", cursor: "pointer", padding: 8, color: "var(--text)", display: "none" }}
               id="mobile-menu-btn"
@@ -303,22 +318,21 @@ export function Nav({ lang }: NavProps) {
       </div>
 
       {/* Mobile menu */}
-      <div style={{
+      <div id="mobile-menu" style={{
         overflow: "hidden",
         maxHeight: menuOpen ? "550px" : "0",
         transition: "max-height 0.4s ease",
         background: "rgba(8,9,15,0.99)",
         borderTop: menuOpen ? "1px solid rgba(212,160,23,0.1)" : "none",
-      }}>
+      }} inert={!menuOpen}>
         <div style={{ padding: "28px 24px 36px", display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ fontSize: 10, color: "var(--text-dim)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 8, paddingLeft: 12 }}>
             {t[lang].services}
           </div>
           {t[lang].servicesItems.map((item, i) => (
             <Link key={i} to={item.href} onClick={() => setMenuOpen(false)}
+              className="mobile-service-link"
               style={{ textDecoration: "none", padding: "10px 12px", borderRadius: 6, display: "flex", alignItems: "center", gap: 10, color: "var(--text-muted)", fontSize: 15 }}
-              onMouseEnter={e => e.currentTarget.style.background = "rgba(212,160,23,0.06)"}
-              onMouseLeave={e => e.currentTarget.style.background = "transparent"}
             >
               <div style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--gold)", opacity: 0.5, flexShrink: 0 }} />
               {item.label}

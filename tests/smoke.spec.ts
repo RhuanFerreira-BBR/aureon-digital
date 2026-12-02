@@ -10,6 +10,10 @@ import { cases, caseMediaUrl, caseText, disciplineLabels } from '../src/lib/case
 import { localizedPath, routeLanguage, siteLanguages } from '../src/lib/language';
 import { resolvePageMeta } from '../src/lib/seo';
 
+test.beforeEach(async ({ context }) => {
+  await context.route('https://www.googletagmanager.com/**', route => route.abort());
+});
+
 const routes = [
   '/',
   '/services',
@@ -25,6 +29,7 @@ const routes = [
 
 test('prerendered pages expose content and unique metadata without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  await context.route('https://www.googletagmanager.com/**', route => route.abort());
   try {
     const page = await context.newPage();
     for (const route of siteLanguages.flatMap(lang => routes.map(path => pairedBlogPath(path, lang) ?? localizedPath(path, lang)))) {
@@ -53,6 +58,7 @@ test('the locale prefix matches a full URL segment', () => {
 
 test('the URL wins over browser preferences and legacy storage', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, locale: 'en-US' });
+  await context.route('https://www.googletagmanager.com/**', route => route.abort());
   try {
     const page = await context.newPage();
     await page.addInitScript(() => localStorage.setItem('aureon-language', 'en'));

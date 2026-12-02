@@ -62,7 +62,7 @@ function ScrollProgress() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  return <div className="progress-bar" style={{ width: `${progress}%` }} />;
+  return <div className="progress-bar" aria-hidden="true" style={{ width: `${progress}%` }} />;
 }
 
 function CursorGlow() {
@@ -74,7 +74,7 @@ function CursorGlow() {
     return () => window.removeEventListener("mousemove", move);
   }, []);
 
-  return <div className="cursor-glow" style={{ left: pos.x, top: pos.y }} />;
+  return <div className="cursor-glow" aria-hidden="true" style={{ left: pos.x, top: pos.y }} />;
 }
 
 export default function App({ year }: { year: number }) {
@@ -99,11 +99,12 @@ export default function App({ year }: { year: number }) {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--void)" }}>
+      <a className="skip-link" href="#main-content">{activeLang === "pt" ? "Pular para o conteúdo" : "Skip to content"}</a>
       <ScrollProgress />
       <CursorGlow />
       <Nav lang={activeLang} />
 
-      <div style={{ flex: 1 }}>
+      <div id="main-content" tabIndex={-1} style={{ flex: 1 }}>
         <Routes>
           <Route path={path("/")} element={<HomePage lang={activeLang} />} />
           <Route path={path("/cases")} element={<CasesPage lang={activeLang} />} />

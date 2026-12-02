@@ -102,25 +102,13 @@ export function Services({ lang }: ServicesProps) {
           {t[lang].items.map((item, i) => (
             <div
               key={i}
-              className="reveal card-hover"
+              className="reveal card-hover service-overview-card"
               style={{
-                background: "var(--surface)",
-                border: "1px solid var(--border-dim)",
                 padding: "48px 40px",
                 position: "relative",
                 cursor: "default",
                 transition: "all 0.3s ease",
                 transitionDelay: `${i * 100}ms`,
-              }}
-              onMouseEnter={e => {
-                const el = e.currentTarget;
-                el.style.borderColor = "var(--border-bright)";
-                el.style.background = "var(--surface2)";
-              }}
-              onMouseLeave={e => {
-                const el = e.currentTarget;
-                el.style.borderColor = "var(--border-dim)";
-                el.style.background = "var(--surface)";
               }}
             >
               {/* Number */}

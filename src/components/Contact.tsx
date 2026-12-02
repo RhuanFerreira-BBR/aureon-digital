@@ -86,13 +86,11 @@ export function Contact({ lang }: ContactProps) {
   const inputStyle = {
     width: "100%",
     background: "var(--surface)",
-    border: "1px solid var(--border-dim)",
     borderRadius: 4,
     padding: "14px 16px",
     color: "var(--text)",
     fontSize: 15,
     fontFamily: "var(--font-body)",
-    outline: "none",
     transition: "border-color 0.2s",
   };
 
@@ -163,13 +161,12 @@ export function Contact({ lang }: ContactProps) {
                       <label htmlFor="contact-name" style={labelStyle}>{t[lang].name}</label>
                       <input
                         id="contact-name"
+                        className="contact-field"
                         autoComplete="name"
                         style={inputStyle}
                         placeholder={t[lang].namePh}
                         value={form.name}
                         onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                        onFocus={e => (e.target.style.borderColor = "var(--border-bright)")}
-                        onBlur={e => (e.target.style.borderColor = "var(--border-dim)")}
                         required
                       />
                     </div>
@@ -177,14 +174,13 @@ export function Contact({ lang }: ContactProps) {
                       <label htmlFor="contact-email" style={labelStyle}>{t[lang].email}</label>
                       <input
                         id="contact-email"
+                        className="contact-field"
                         type="email"
                         autoComplete="email"
                         style={inputStyle}
                         placeholder={t[lang].emailPh}
                         value={form.email}
                         onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                        onFocus={e => (e.target.style.borderColor = "var(--border-bright)")}
-                        onBlur={e => (e.target.style.borderColor = "var(--border-dim)")}
                         required
                       />
                     </div>
@@ -194,11 +190,10 @@ export function Contact({ lang }: ContactProps) {
                     <label htmlFor="contact-service" style={labelStyle}>{t[lang].service}</label>
                     <select
                       id="contact-service"
+                      className="contact-field"
                       style={{ ...inputStyle, cursor: "pointer" }}
                       value={form.service}
                       onChange={e => setForm(f => ({ ...f, service: e.target.value }))}
-                      onFocus={e => (e.target.style.borderColor = "var(--border-bright)")}
-                      onBlur={e => (e.target.style.borderColor = "var(--border-dim)")}
                     >
                       <option value="">{t[lang].servicePh}</option>
                       {t[lang].services.map((s, i) => <option key={s} value={i}>{s}</option>)}
@@ -209,12 +204,11 @@ export function Contact({ lang }: ContactProps) {
                     <label htmlFor="contact-message" style={labelStyle}>{t[lang].message}</label>
                     <textarea
                       id="contact-message"
+                      className="contact-field"
                       style={{ ...inputStyle, resize: "vertical", minHeight: 140 }}
                       placeholder={t[lang].messagePh}
                       value={form.message}
                       onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-                      onFocus={e => (e.target.style.borderColor = "var(--border-bright)")}
-                      onBlur={e => (e.target.style.borderColor = "var(--border-dim)")}
                     />
                   </div>
 

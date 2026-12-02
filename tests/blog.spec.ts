@@ -7,6 +7,10 @@ import { blogIndexPath, blogPath, findBlogPost, legacyBlogRedirects, pairedBlogP
 import { resolvePageMeta } from '../src/lib/seo';
 import { splitParagraphLinks } from '../src/components/PostDetailPage';
 
+test.beforeEach(async ({ context }) => {
+  await context.route('https://www.googletagmanager.com/**', route => route.abort());
+});
+
 const expectLocalSvgReferences = (svg: string) => {
   for (const reference of svg.matchAll(/\b(?:href|src)\s*=\s*(["'])(.*?)\1/gi)) {
     expect(reference[2].trim()).toMatch(/^#/);

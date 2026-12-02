@@ -78,7 +78,7 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
   if (!item) {
     return (
       <main className="portfolio-case-not-found">
-        <p>{copy[lang].notFound}</p>
+        <h1>{copy[lang].notFound}</h1>
         <Link to="/cases" className="btn-outline">{copy[lang].back}</Link>
       </main>
     );

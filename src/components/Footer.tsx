@@ -63,7 +63,6 @@ export function Footer({ lang, year }: FooterProps) {
   const email = contactEmail[lang];
 
   const linkStyle = {
-    color: "var(--text-muted)",
     fontSize: 14,
     textDecoration: "none" as const,
     transition: "color 0.2s",
@@ -82,9 +81,8 @@ export function Footer({ lang, year }: FooterProps) {
               {tx.tagline}
             </p>
             <a href={contactHref(lang)}
+              className="footer-email"
               style={{ color: "var(--gold)", fontSize: 13, textDecoration: "none", fontWeight: 500 }}
-              onMouseEnter={e => (e.target as HTMLElement).style.opacity = "0.7"}
-              onMouseLeave={e => (e.target as HTMLElement).style.opacity = "1"}
             >
               {email}
             </a>
@@ -99,9 +97,8 @@ export function Footer({ lang, year }: FooterProps) {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {tx.servicesLinks.map((s, i) => (
                 <Link key={i} to={s.href}
+                  className="footer-link"
                   style={linkStyle}
-                  onMouseEnter={e => (e.target as HTMLElement).style.color = "var(--text)"}
-                  onMouseLeave={e => (e.target as HTMLElement).style.color = "var(--text-muted)"}
                 >{s.label}</Link>
               ))}
             </div>
@@ -115,9 +112,8 @@ export function Footer({ lang, year }: FooterProps) {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {tx.companyLinks.map((c, i) => (
                 <Link key={i} to={c.href}
+                  className="footer-link"
                   style={linkStyle}
-                  onMouseEnter={e => (e.target as HTMLElement).style.color = "var(--text)"}
-                  onMouseLeave={e => (e.target as HTMLElement).style.color = "var(--text-muted)"}
                 >{c.label}</Link>
               ))}
             </div>
@@ -131,9 +127,8 @@ export function Footer({ lang, year }: FooterProps) {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {tx.resourcesLinks.map((r, i) => (
                 <Link key={i} to={r.href}
+                  className="footer-link"
                   style={linkStyle}
-                  onMouseEnter={e => (e.target as HTMLElement).style.color = "var(--text)"}
-                  onMouseLeave={e => (e.target as HTMLElement).style.color = "var(--text-muted)"}
                 >{r.label}</Link>
               ))}
             </div>
@@ -146,13 +141,9 @@ export function Footer({ lang, year }: FooterProps) {
             © {year} AUREON. {tx.rights}
           </p>
           <div style={{ display: "flex", gap: 24 }}>
-            <Link to="/privacy" style={{ color: "var(--text-dim)", fontSize: 12, textDecoration: "none" }}
-              onMouseEnter={e => (e.target as HTMLElement).style.color = "var(--text-muted)"}
-              onMouseLeave={e => (e.target as HTMLElement).style.color = "var(--text-dim)"}
+            <Link to="/privacy" className="footer-legal-link" style={{ fontSize: 12, textDecoration: "none" }}
             >{tx.privacy}</Link>
-            <Link to="/terms" style={{ color: "var(--text-dim)", fontSize: 12, textDecoration: "none" }}
-              onMouseEnter={e => (e.target as HTMLElement).style.color = "var(--text-muted)"}
-              onMouseLeave={e => (e.target as HTMLElement).style.color = "var(--text-dim)"}
+            <Link to="/terms" className="footer-legal-link" style={{ fontSize: 12, textDecoration: "none" }}
             >{tx.terms}</Link>
           </div>
         </div>

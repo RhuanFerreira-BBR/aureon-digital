@@ -4,6 +4,10 @@ import { expect, test } from '@playwright/test';
 import { contactEmail } from '../src/lib/contact';
 import { faqCopy } from '../src/lib/faq';
 
+test.beforeEach(async ({ context }) => {
+  await context.route('https://www.googletagmanager.com/**', route => route.abort());
+});
+
 function pageGraph(html: string) {
   const script = html.match(/<script id="page-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/);
   expect(script).not.toBeNull();
