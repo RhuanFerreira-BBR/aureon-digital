@@ -122,7 +122,7 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
         </dl>
 
         <div className="portfolio-case-image-frame portfolio-case-hero-image">
-          <PortfolioImage key={item.heroImage.src} image={item.heroImage} lang={lang} hideOnError />
+          <PortfolioImage key={item.heroImage.src} image={item.heroImage} lang={lang} hideOnError priority />
         </div>
 
         <div className="portfolio-case-body portfolio-case-container">

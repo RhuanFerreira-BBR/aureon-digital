@@ -6,9 +6,10 @@ type PortfolioImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "al
   image: CaseImage;
   lang: CaseLang;
   hideOnError?: boolean;
+  priority?: boolean;
 };
 
-export function PortfolioImage({ image, lang, hideOnError, ...props }: PortfolioImageProps) {
+export function PortfolioImage({ image, lang, hideOnError, priority, ...props }: PortfolioImageProps) {
   return (
     <img
       {...props}
@@ -17,7 +18,8 @@ export function PortfolioImage({ image, lang, hideOnError, ...props }: Portfolio
       alt={caseText(image.alt, lang)}
       width={image.width}
       height={image.height}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : props.fetchPriority}
     />
   );
 }

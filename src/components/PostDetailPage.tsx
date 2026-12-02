@@ -205,6 +205,9 @@ export function PostDetailPage({ lang, slug }: { lang: BlogLang; slug: string })
                   key={post.image}
                   src={caseMediaUrl(post.image, import.meta.env.BASE_URL)}
                   alt={article.imageAlt}
+                  width={1600}
+                  height={900}
+                  fetchPriority="high"
                   {...hideBrokenImage}
                 />
               </div>

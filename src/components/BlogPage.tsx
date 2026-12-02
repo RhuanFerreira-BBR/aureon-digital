@@ -45,6 +45,9 @@ function ArticleCard({ post, lang, featured = false }: { post: BlogPost; lang: B
         <img
           src={caseMediaUrl(post.image, import.meta.env.BASE_URL)}
           alt={article.imageAlt}
+          width={1600}
+          height={900}
+          loading={featured ? "eager" : "lazy"}
           {...hideBrokenImage}
         />
       </div>
