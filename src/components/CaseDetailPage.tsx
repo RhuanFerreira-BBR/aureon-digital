@@ -18,6 +18,7 @@ const copy = {
     execution: "A execução",
     highlights: "Destaques da entrega",
     disclosure: "Impacto indicativo — estimativas não auditadas",
+    deliverables: "O que foi entregue",
     services: "Disciplinas",
     related: "Projeto relacionado",
     ctaTitle: "Precisa de uma experiência pronta para converter e escalar?",
@@ -36,6 +37,7 @@ const copy = {
     execution: "The execution",
     highlights: "Delivery highlights",
     disclosure: "Indicative impact — unaudited estimates",
+    deliverables: "What we delivered",
     services: "Disciplines",
     related: "Related project",
     ctaTitle: "Need an experience built to convert and scale?",
@@ -151,7 +153,16 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
               ))}
             </div>
 
-            {hasEstimatedImpact && (
+            {item.deliverables ? (
+              <section className="portfolio-case-impact">
+                <h2>{copy[lang].deliverables}</h2>
+                <ul className="portfolio-case-impact-grid" role="list">
+                  {item.deliverables.map(deliverable => (
+                    <li key={caseText(deliverable, lang)}><span>{caseText(deliverable, lang)}</span></li>
+                  ))}
+                </ul>
+              </section>
+            ) : hasEstimatedImpact && (
               <section className="portfolio-case-impact">
                 <h2>{copy[lang].disclosure}</h2>
                 <div className="portfolio-case-impact-grid">

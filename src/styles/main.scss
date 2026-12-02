@@ -769,7 +769,14 @@ h1,h2,h3,h4,h5,h6 { font-family: var(--font-display); font-weight: 700; line-hei
   gap: 2px;
   background: var(--border-dim);
 
-  > div {
+  &:where(ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  > div,
+  > li {
     display: flex;
     min-width: 0;
     flex-direction: column;

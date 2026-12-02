@@ -45,6 +45,7 @@ export interface PortfolioCase {
   execution: LocalizedText;
   highlights: LocalizedText[];
   metrics: CaseMetric[];
+  deliverables?: LocalizedText[];
   heroImage: CaseImage;
   gallery: CaseImage[];
   relatedCaseIds: string[];
@@ -490,10 +491,11 @@ export const cases: PortfolioCase[] = [
       text('Clareza regulatória', 'Regulatory clarity'),
       text('Resultado conectado à próxima ação', 'Outcome connected to next action'),
     ],
-    metrics: [
-      { value: '+36%', label: text('Conclusão estimada', 'Estimated completion'), note: estimatedNote, evidence: 'estimated' },
-      { value: '−42%', label: text('Tempo de decisão estimado', 'Estimated decision time'), note: estimatedNote, evidence: 'estimated' },
-      { value: '3', label: text('Caminhos financeiros', 'Finance paths'), note: scopeNote, evidence: 'scope' },
+    metrics: [],
+    deliverables: [
+      text('Ferramenta de decisão em React para produtos financeiros MINI', 'React decision tool for MINI finance products'),
+      text('Árvore de decisão progressiva e reversível', 'Progressive, reversible decision tree'),
+      text('Validação, navegação por teclado e layout responsivo', 'Validation, keyboard navigation, and responsive layout'),
     ],
     relatedCaseIds: [],
     ...media('mini-finance-matcher-react', 'MINI Finance Matcher'),
@@ -766,10 +768,11 @@ export const cases: PortfolioCase[] = [
       text('Merchandising visual modular', 'Modular visual merchandising'),
       text('Localização com performance', 'Localization with performance'),
     ],
-    metrics: [
-      { value: '+26%', label: text('Conversão localizada estimada', 'Estimated localized conversion'), note: estimatedNote, evidence: 'estimated' },
-      { value: '−24%', label: text('Tempo de interação estimado', 'Estimated interaction time'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Headless', label: text('Arquitetura', 'Architecture'), note: scopeNote, evidence: 'scope' },
+    metrics: [],
+    deliverables: [
+      text('Vue Storefront integrado ao catálogo e ao checkout do Shopify', 'Vue Storefront integrated with the Shopify catalog and checkout'),
+      text('Componentes de campanha e conteúdo editorial', 'Campaign components and editorial content'),
+      text('Rotas localizadas e otimização de carregamento', 'Localized routes and load optimization'),
     ],
     relatedCaseIds: [],
     ...media('arctic-fox-headless-commerce', 'Arctic Fox Hair Color'),

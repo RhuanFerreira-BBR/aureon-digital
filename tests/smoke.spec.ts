@@ -123,7 +123,12 @@ test('portfolio case catalog is complete and internally valid', () => {
     }
 
     expect(portfolioCase.highlights).toHaveLength(3);
-    expect(portfolioCase.metrics).toHaveLength(3);
+    if (portfolioCase.deliverables) {
+      expect(portfolioCase.deliverables).toHaveLength(3);
+      expect(portfolioCase.metrics).toHaveLength(0);
+    } else {
+      expect(portfolioCase.metrics).toHaveLength(3);
+    }
     expect(portfolioCase.metrics.every(({ evidence }) => ['scope', 'estimated'].includes(evidence))).toBeTruthy();
     expect(portfolioCase.disciplines.every((discipline) => disciplineLabels[discipline])).toBeTruthy();
     expect(portfolioCase.relatedCaseIds.every((relatedCaseId) => ids.has(relatedCaseId))).toBeTruthy();
@@ -421,7 +426,7 @@ test('case detail follows the language selector', async ({ page }) => {
   await page.getByRole('link', { name: 'EN', exact: true }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Headless commerce');
-  await expect(page.getByText('Indicative impact — unaudited estimates', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What we delivered' })).toBeVisible();
 });
 
 test('case detail hides a broken hero image while preserving its frame', async ({ page }) => {
