@@ -194,6 +194,7 @@ export default defineConfig(({ isPreview }) => ({
           for (const { route, meta } of routes) {
             const pathname = `${base.replace(/\/$/, '')}${route}`;
             const content = render(pathname, year);
+            if (/<!--\$[?!]-->/.test(content)) throw new Error(`Unresolved prerendered boundary for ${route}`);
             if ((route === '/' || route === '/en/') && !/data-home-hero[^>]*>[\s\S]*?<h1[^>]*><span[^>]*>[^<]+/.test(content)) {
               throw new Error(`Missing prerendered hero heading for ${route}`);
             }

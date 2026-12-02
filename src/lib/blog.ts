@@ -1,6 +1,7 @@
 import { geoIntroPost } from './geoIntroPost';
+import { blogIndexPath, blogSlugs, type BlogLang } from './blogRoutes';
 
-export type BlogLang = 'pt' | 'en';
+export { blogIndexPath, pairedBlogPath, type BlogLang } from './blogRoutes';
 
 export type BlogInlineLink = { label: string } & ({ caseId: string } | { href: string });
 
@@ -67,7 +68,7 @@ const acquisitionPosts: BlogPost[] = [
     sources: [peopleFirstSource],
     locales: {
       pt: {
-        slug: 'site-que-converte',
+        slug: blogSlugs['website-conversion'].pt,
         category: 'Conversão',
         title: 'Seu site recebe visitas, mas não gera oportunidades?',
         excerpt:
@@ -144,7 +145,7 @@ const acquisitionPosts: BlogPost[] = [
         ],
       },
       en: {
-        slug: 'website-conversion-strategy',
+        slug: blogSlugs['website-conversion'].en,
         category: 'Conversion',
         title: 'Your website gets traffic but no qualified leads. What is missing?',
         excerpt:
@@ -245,7 +246,7 @@ const acquisitionPosts: BlogPost[] = [
     ],
     locales: {
       pt: {
-        slug: 'seo-geo-busca-ia',
+        slug: blogSlugs['seo-geo'].pt,
         category: 'SEO + GEO',
         title: 'SEO e GEO: como tornar sua marca encontrável no Google e nas respostas de IA',
         excerpt:
@@ -318,7 +319,7 @@ const acquisitionPosts: BlogPost[] = [
         ],
       },
       en: {
-        slug: 'seo-geo-ai-search',
+        slug: blogSlugs['seo-geo'].en,
         category: 'SEO + GEO',
         title: 'SEO and GEO: how to make your brand discoverable in search and AI answers',
         excerpt:
@@ -411,7 +412,7 @@ const acquisitionPosts: BlogPost[] = [
     ],
     locales: {
       pt: {
-        slug: 'performance-core-web-vitals',
+        slug: blogSlugs.performance.pt,
         category: 'Performance',
         title: 'Performance que converte: velocidade, mobile e Core Web Vitals',
         excerpt:
@@ -484,7 +485,7 @@ const acquisitionPosts: BlogPost[] = [
         ],
       },
       en: {
-        slug: 'performance-core-web-vitals',
+        slug: blogSlugs.performance.en,
         category: 'Performance',
         title: 'Performance that converts: speed, mobile UX, and Core Web Vitals',
         excerpt:
@@ -571,7 +572,7 @@ const acquisitionPosts: BlogPost[] = [
     sources: [peopleFirstSource, webVitalsSource],
     locales: {
       pt: {
-        slug: 'quando-redesenhar-site',
+        slug: blogSlugs['strategic-redesign'].pt,
         category: 'Estratégia',
         title: 'Quando redesenhar um site: sinais, prioridades e como medir retorno',
         excerpt:
@@ -652,7 +653,7 @@ const acquisitionPosts: BlogPost[] = [
         ],
       },
       en: {
-        slug: 'when-to-redesign-website',
+        slug: blogSlugs['strategic-redesign'].en,
         category: 'Strategy',
         title: 'When to redesign a website: warning signs, priorities, and ROI',
         excerpt:
@@ -751,18 +752,7 @@ export const legacyBlogRedirects: Record<string, string> = {
 };
 
 export const blogPath = (post: BlogPost, lang: BlogLang) =>
-  `${lang === 'en' ? '/en' : ''}/blog/${post.locales[lang].slug}`;
-
-export const blogIndexPath = (lang: BlogLang) => (lang === 'en' ? '/en/blog' : '/blog');
+  `${blogIndexPath(lang)}/${post.locales[lang].slug}`;
 
 export const findBlogPost = (slug: string, lang: BlogLang) =>
   posts.find((post) => post.locales[lang].slug.toLowerCase() === slug.toLowerCase());
-
-export function pairedBlogPath(pathname: string, targetLang: BlogLang) {
-  const match = pathname.match(/^\/(en\/)?blog(?:\/([^/]+))?\/?$/i);
-  if (!match) return null;
-  if (!match[2]) return blogIndexPath(targetLang);
-  const currentLang: BlogLang = match[1] ? 'en' : 'pt';
-  const post = findBlogPost(match[2], currentLang);
-  return post ? blogPath(post, targetLang) : blogIndexPath(targetLang);
-}

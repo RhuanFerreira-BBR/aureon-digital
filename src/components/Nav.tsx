@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 import { LocalizedLink as Link } from "./LocalizedLink";
-import { pairedBlogPath } from "../lib/blog";
+import { pairedBlogPath } from "../lib/blogRoutes";
 import { localPath, localizedPath } from "../lib/language";
 
 interface NavProps {

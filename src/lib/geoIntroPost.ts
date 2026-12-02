@@ -1,4 +1,5 @@
 import type { BlogBlock, BlogInlineLink, BlogPost } from './blog';
+import { blogSlugs } from './blogRoutes';
 import { contactEmail } from './contact';
 
 const heading = (id: string, text: string): BlogBlock => ({ kind: 'heading', id, text });
@@ -23,7 +24,7 @@ export const geoIntroPost: BlogPost = {
   sources: [],
   locales: {
     pt: {
-      slug: 'o-que-e-geo',
+      slug: blogSlugs['geo-intro'].pt,
       category: 'GEO',
       title: ptTitle,
       excerpt: ptDescription,
@@ -85,7 +86,7 @@ export const geoIntroPost: BlogPost = {
       ],
     },
     en: {
-      slug: 'what-is-geo',
+      slug: blogSlugs['geo-intro'].en,
       category: 'GEO',
       title: enTitle,
       excerpt: enDescription,

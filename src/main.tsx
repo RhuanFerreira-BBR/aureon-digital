@@ -11,7 +11,7 @@ const year = prerendered ? Number(root.dataset.prerenderYear) : new Date().getFu
 const app = (
   <StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <App year={year} />
+      <App year={year} prerendered={prerendered} />
     </BrowserRouter>
   </StrictMode>
 );

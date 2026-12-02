@@ -1,51 +1,52 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type ComponentType } from "react";
 import { Route, Routes, useLocation, useParams } from "react-router-dom";
 
 import { Nav } from "./components/Nav";
-import { Footer } from "./components/Footer";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { Hero } from "./components/Hero";
 import { Marquee } from "./components/Marquee";
-import { Services } from "./components/Services";
-import { Process } from "./components/Process";
-import { CaseProof } from "./components/CaseProof";
-import { Contact } from "./components/Contact";
-import { CasesPage } from "./components/CasesPage";
-import { CaseDetailPage } from "./components/CaseDetailPage";
-import { BlogPage } from "./components/BlogPage";
-import { PostDetailPage } from "./components/PostDetailPage";
-import { FaqPage } from "./pages/FaqPage";
-import { AboutPage } from "./pages/AboutPage";
-import { ServicesPage } from "./pages/ServicesPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { TermsPage } from "./pages/TermsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { localizedPath, routeLanguage } from "./lib/language";
-import { applyPageMeta, type SiteLang } from "./lib/seo";
+import type { SiteLang } from "./lib/seo";
 
+const HomeSections = lazy(() => import("./components/HomeSections").then(m => ({ default: m.HomeSections })));
+const Footer = lazy(() => import("./components/Footer").then(m => ({ default: m.Footer })));
+const CasesPage = lazy(() => import("./components/CasesPage").then(m => ({ default: m.CasesPage })));
+const CaseDetailPage = lazy(() => import("./components/CaseDetailPage").then(m => ({ default: m.CaseDetailPage })));
+const BlogPage = lazy(() => import("./components/BlogPage").then(m => ({ default: m.BlogPage })));
+const PostDetailPage = lazy(() => import("./components/PostDetailPage").then(m => ({ default: m.PostDetailPage })));
+const FaqPage = lazy(() => import("./pages/FaqPage").then(m => ({ default: m.FaqPage })));
+const AboutPage = lazy(() => import("./pages/AboutPage").then(m => ({ default: m.AboutPage })));
+const ServicesPage = lazy(() => import("./pages/ServicesPage").then(m => ({ default: m.ServicesPage })));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then(m => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import("./pages/TermsPage").then(m => ({ default: m.TermsPage })));
+
+const lazyViews = {
+  HomeSections, Footer, CasesPage, CaseDetailPage, BlogPage, PostDetailPage,
+  FaqPage, AboutPage, ServicesPage, PrivacyPage, TermsPage,
+};
+
+type AppViews = { [K in keyof typeof lazyViews]: ComponentType<ComponentProps<(typeof lazyViews)[K]>> };
 type Lang = SiteLang;
 
-function HomePage({ lang }: { lang: Lang }) {
+function HomePage({ lang, Sections }: { lang: Lang; Sections: AppViews["HomeSections"] }) {
   return (
     <main>
       <Hero key={lang} lang={lang} />
       <Marquee lang={lang} />
-      <Services lang={lang} />
-      <Process lang={lang} />
-      <CaseProof lang={lang} />
-      <Contact lang={lang} />
+      <Suspense fallback={null}><Sections lang={lang} /></Suspense>
     </main>
   );
 }
 
-function CaseDetailRoute({ lang }: { lang: Lang }) {
+function CaseDetailRoute({ lang, Detail }: { lang: Lang; Detail: AppViews["CaseDetailPage"] }) {
   const { id = "" } = useParams();
-  return <CaseDetailPage lang={lang} id={id} />;
+  return <Detail lang={lang} id={id} />;
 }
 
-function PostDetailRoute({ lang }: { lang: Lang }) {
+function PostDetailRoute({ lang, Detail }: { lang: Lang; Detail: AppViews["PostDetailPage"] }) {
   const { id = "" } = useParams();
-  return <PostDetailPage lang={lang} slug={id} />;
+  return <Detail lang={lang} slug={id} />;
 }
 
 function ScrollProgress() {
@@ -77,13 +78,23 @@ function CursorGlow() {
   return <div className="cursor-glow" aria-hidden="true" style={{ left: pos.x, top: pos.y }} />;
 }
 
-export default function App({ year }: { year: number }) {
+export default function App({ year, prerendered = false, views = lazyViews }: {
+  year: number; prerendered?: boolean; views?: AppViews;
+}) {
   const { pathname, hash } = useLocation();
+  const currentMeta = useRef(prerendered ? pathname : null);
   const activeLang = routeLanguage(pathname);
   const path = (route: string) => localizedPath(route, activeLang);
 
   useEffect(() => {
-    applyPageMeta(pathname);
+    if (currentMeta.current === pathname) return;
+    let active = true;
+    void import("./lib/seo").then(({ applyPageMeta }) => {
+      if (!active) return;
+      applyPageMeta(pathname);
+      currentMeta.current = pathname;
+    });
+    return () => { active = false; };
   }, [pathname]);
 
   useEffect(() => {
@@ -105,23 +116,23 @@ export default function App({ year }: { year: number }) {
       <Nav lang={activeLang} />
 
       <div id="main-content" tabIndex={-1} style={{ flex: 1 }}>
-        <Routes>
-          <Route path={path("/")} element={<HomePage lang={activeLang} />} />
-          <Route path={path("/cases")} element={<CasesPage lang={activeLang} />} />
-          <Route path={path("/cases/:id")} element={<CaseDetailRoute lang={activeLang} />} />
-          <Route path={path("/blog")} element={<BlogPage lang={activeLang} />} />
-          <Route path={path("/blog/:id")} element={<PostDetailRoute lang={activeLang} />} />
-          <Route path={path("/faq")} element={<FaqPage lang={activeLang} />} />
-          <Route path={path("/about")} element={<AboutPage lang={activeLang} />} />
-          <Route path={path("/services")} element={<ServicesPage lang={activeLang} />} />
-          <Route path={path("/privacy")} element={<PrivacyPage lang={activeLang} />} />
-          <Route path={path("/terms")} element={<TermsPage lang={activeLang} />} />
+        <Suspense fallback={null}><Routes>
+          <Route path={path("/")} element={<HomePage lang={activeLang} Sections={views.HomeSections} />} />
+          <Route path={path("/cases")} element={<views.CasesPage lang={activeLang} />} />
+          <Route path={path("/cases/:id")} element={<CaseDetailRoute lang={activeLang} Detail={views.CaseDetailPage} />} />
+          <Route path={path("/blog")} element={<views.BlogPage lang={activeLang} />} />
+          <Route path={path("/blog/:id")} element={<PostDetailRoute lang={activeLang} Detail={views.PostDetailPage} />} />
+          <Route path={path("/faq")} element={<views.FaqPage lang={activeLang} />} />
+          <Route path={path("/about")} element={<views.AboutPage lang={activeLang} />} />
+          <Route path={path("/services")} element={<views.ServicesPage lang={activeLang} />} />
+          <Route path={path("/privacy")} element={<views.PrivacyPage lang={activeLang} />} />
+          <Route path={path("/terms")} element={<views.TermsPage lang={activeLang} />} />
           <Route path="*" element={<NotFoundPage base={import.meta.env.BASE_URL} lang={activeLang} />} />
-        </Routes>
+        </Routes></Suspense>
       </div>
 
       <WhatsAppButton lang={activeLang} />
-      <Footer lang={activeLang} year={year} />
+      <Suspense fallback={null}><views.Footer lang={activeLang} year={year} /></Suspense>
     </div>
   );
 }
