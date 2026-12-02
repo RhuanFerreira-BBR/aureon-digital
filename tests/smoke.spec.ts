@@ -766,12 +766,32 @@ for (const slug of [
   });
 }
 
-test('services page shows updated entry prices', async ({ page }) => {
-  await page.goto('/services');
+test('both locales prerender all starting prices without adding prices to JSON-LD', async ({ request }) => {
+  const prices = {
+    pt: ['R$ 3.500', 'R$ 6.500', 'R$ 12.000', 'R$ 2.500', 'R$ 2.500/mês', 'R$ 2.500', 'R$ 3.500/mês'],
+    en: ['US$ 1,200', 'US$ 2,500', 'US$ 4,000', 'US$ 1,200', 'US$ 1,200/month', 'US$ 1,000', 'US$ 1,500/month'],
+  };
 
-  await expect(page.getByText('A partir de R$5.000', { exact: true })).toBeVisible();
-  await expect(page.getByText('A partir de R$3.000/mês', { exact: true })).toBeVisible();
-  await expect(page.getByText('A partir de R$3.500/mês', { exact: true })).toBeVisible();
+  for (const [lang, routes] of [['pt', ['/', '/services', '/faq']], ['en', ['/en/', '/en/services', '/en/faq']]] as const) {
+    for (const route of routes) {
+      const html = await (await request.get(route)).text();
+      if (!route.endsWith('/faq')) {
+        for (const price of prices[lang]) expect(html).toContain(price);
+        expect(html).toContain(lang === 'pt' ? 'Valores a partir de. O orçamento final depende do escopo.' : 'Starting prices. Final quote depends on scope.');
+        expect(html).toContain(lang === 'pt' ? 'Falar pelo WhatsApp' : 'Talk on WhatsApp');
+      }
+      const jsonLd = html.match(/<script id="page-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '';
+      expect(jsonLd).not.toMatch(/R\$|US\$|"price"/);
+    }
+  }
+});
+
+test('service prices fit a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/', '/services', '/en/', '/en/services']) {
+    await page.goto(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBeTruthy();
+  }
 });
 
 for (const width of [390, 768, 991, 992]) {

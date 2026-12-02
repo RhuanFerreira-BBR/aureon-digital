@@ -1,4 +1,6 @@
-import { contactHref } from "../lib/contact";
+import { contactHref, whatsappHref } from "../lib/contact";
+import { trackEvent } from "../lib/analytics";
+import { PricingList } from "../components/PricingList";
 
 interface ServicesPageProps {
   lang: "en" | "pt";
@@ -27,7 +29,6 @@ const t = {
           "Post-launch support",
         ],
         ideal: "Startups, local businesses, and established companies that want to stop losing customers to a mediocre online presence.",
-        price: "From R$5,000",
       },
       {
         id: "seo",
@@ -46,7 +47,6 @@ const t = {
           "Competitor gap analysis",
         ],
         ideal: "Businesses tired of paying for ads and ready to build a traffic source they actually own.",
-        price: "From R$3,000/month",
       },
       {
         id: "geo",
@@ -65,7 +65,6 @@ const t = {
           "Monthly GEO performance report",
         ],
         ideal: "Forward-thinking businesses who understand that the future of search is AI-mediated and want to be ahead of competitors.",
-        price: "From R$3,500/month",
       },
     ],
     processTitle: "How it works",
@@ -101,7 +100,6 @@ const t = {
           "Suporte pós-lançamento",
         ],
         ideal: "Startups, negócios locais e empresas estabelecidas que querem parar de perder clientes para uma presença online medíocre.",
-        price: "A partir de R$5.000",
       },
       {
         id: "seo",
@@ -120,7 +118,6 @@ const t = {
           "Análise de gaps de concorrentes",
         ],
         ideal: "Negócios cansados de pagar por anúncios e prontos para construir uma fonte de tráfego que realmente possuem.",
-        price: "A partir de R$3.000/mês",
       },
       {
         id: "geo",
@@ -139,7 +136,6 @@ const t = {
           "Relatório mensal de performance GEO",
         ],
         ideal: "Negócios visionários que entendem que o futuro da busca é mediado por IA e querem estar à frente dos concorrentes.",
-        price: "A partir de R$3.500/mês",
       },
     ],
     processTitle: "Como funciona",
@@ -264,9 +260,7 @@ export function ServicesPage({ lang }: ServicesPageProps) {
                       {service.ideal}
                     </p>
                   </div>
-                  <div style={{ fontFamily: "var(--font-display)", fontSize: 22, color: "var(--gold)" }}>
-                    {service.price}
-                  </div>
+                  <PricingList group={service.id as "web-design" | "seo" | "geo"} lang={lang} />
                 </div>
 
                 {/* Right — Features */}
@@ -286,6 +280,14 @@ export function ServicesPage({ lang }: ServicesPageProps) {
               </div>
             </div>
           ))}
+        </div>
+        <div style={{ textAlign: "center", marginTop: 32 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 16 }}>
+            {lang === "pt" ? "Valores a partir de. O orçamento final depende do escopo." : "Starting prices. Final quote depends on scope."}
+          </p>
+          <a className="btn-gold" href={whatsappHref(lang)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")} style={{ textDecoration: "none" }}>
+            {lang === "pt" ? "Falar pelo WhatsApp" : "Talk on WhatsApp"}
+          </a>
         </div>
       </section>
 

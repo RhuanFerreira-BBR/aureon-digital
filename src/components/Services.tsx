@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react";
+import { PricingList } from "./PricingList";
+import { whatsappHref } from "../lib/contact";
+import { trackEvent } from "../lib/analytics";
 
 interface ServicesProps { lang: "en" | "pt"; }
 
@@ -155,6 +158,10 @@ export function Services({ lang }: ServicesProps) {
                 ))}
               </div>
 
+              <div style={{ borderTop: "1px solid var(--border-dim)", marginTop: 28, paddingTop: 20 }}>
+                <PricingList group={i === 0 ? "web-design" : i === 1 ? "seo" : "geo"} lang={lang} />
+              </div>
+
               {/* Bottom bar */}
               <div style={{
                 position: "absolute", bottom: 0, left: 0, right: 0, height: 2,
@@ -164,6 +171,15 @@ export function Services({ lang }: ServicesProps) {
               }} className="service-bar" />
             </div>
           ))}
+        </div>
+
+        <div style={{ textAlign: "center", marginTop: 32 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 16 }}>
+            {lang === "pt" ? "Valores a partir de. O orçamento final depende do escopo." : "Starting prices. Final quote depends on scope."}
+          </p>
+          <a className="btn-gold" href={whatsappHref(lang)} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")} style={{ textDecoration: "none" }}>
+            {lang === "pt" ? "Falar pelo WhatsApp" : "Talk on WhatsApp"}
+          </a>
         </div>
       </div>
 

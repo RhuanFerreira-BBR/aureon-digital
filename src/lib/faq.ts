@@ -13,7 +13,7 @@ export const faqCopy = {
       {
         cat: "Pricing",
         q: "What is the minimum investment for a project?",
-        a: "Our projects start at R$3,000 for a landing page and scale based on complexity, number of pages, and integrations. We provide a detailed proposal after the discovery call — no hidden fees.",
+        a: "Our starting prices, including landing pages, are listed on the Services page. The final quote depends on complexity, number of pages, and integrations. We provide a detailed proposal after the discovery call — no hidden fees.",
       },
       {
         cat: "Web Design",
@@ -81,7 +81,7 @@ export const faqCopy = {
       {
         cat: "Preços",
         q: "Qual é o investimento mínimo para um projeto?",
-        a: "Nossos projetos começam a partir de R$3.000 para uma landing page e escalam conforme a complexidade, número de páginas e integrações. Enviamos uma proposta detalhada após a call de descoberta — sem taxas ocultas.",
+        a: "Nossos valores a partir de, incluindo landing pages, estão na página de Serviços. O orçamento final depende da complexidade, do número de páginas e das integrações. Enviamos uma proposta detalhada após a call de descoberta — sem taxas ocultas.",
       },
       {
         cat: "Web Design",
