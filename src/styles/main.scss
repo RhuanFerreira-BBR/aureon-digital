@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+@use 'fonts';
 
 
 
@@ -18,8 +18,8 @@
   --text-dim: #4A5070;
   --radius: 0.75rem;
 
-  --font-display: 'Syne', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --font-display: 'Syne', 'Syne Fallback', sans-serif;
+  --font-body: 'Inter', 'Inter Fallback', sans-serif;
 }
 
 /* ─── RESET ─────────────────────────────────────────────────────────────── */

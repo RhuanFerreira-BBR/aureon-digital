@@ -1,0 +1,36 @@
+@font-face {
+  font-family: Syne;
+  src: url('/fonts/syne-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+}
+
+// Size adjustment matches the average advance of the PT and EN hero copy.
+@font-face {
+  font-family: 'Syne Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600 800;
+  size-adjust: 116.18%;
+  ascent-override: 79.62%;
+  descent-override: 23.67%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 300 600;
+  size-adjust: 106.2%;
+  ascent-override: 91.22%;
+  descent-override: 22.71%;
+  line-gap-override: 0%;
+}
