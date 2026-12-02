@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
+import { compile } from 'sass';
 import { createServer, defineConfig, type ResolvedConfig } from 'vite';
 
 import { blogPath, legacyBlogRedirects, posts } from './src/lib/blog';
@@ -143,11 +144,27 @@ function apacheRedirects() {
 
 let buildConfig: ResolvedConfig;
 
+function deferHomeStyles(html: string) {
+  const stylesheet = /<link rel="stylesheet"[^>]*>/;
+  const link = html.match(stylesheet)?.[0];
+  if (!link) throw new Error('Missing stylesheet to defer on the home page');
+  return html.replace(stylesheet, `${link.replace('rel="stylesheet"', 'rel="stylesheet" media="print" onload="this.media=\'all\'"')}<noscript>${link}</noscript>`);
+}
+
 export default defineConfig(({ isPreview }) => ({
   base: process.env.GITHUB_PAGES === 'true' ? '/aureon-digital/' : '/',
   appType: isPreview ? 'mpa' : 'spa',
   plugins: [
     react(),
+    {
+      name: 'critical-css',
+      transformIndexHtml(html, { server }) {
+        const { root, base } = server?.config ?? buildConfig;
+        const { css } = compile(resolve(root, 'src/styles/critical.scss'), { style: 'compressed' });
+        const rebased = css.replaceAll('/fonts/', `${base}fonts/`);
+        return replaceRequired(html, /<!-- Critical CSS -->/, `<style>${rebased}</style>`, 'critical CSS marker');
+      },
+    },
     {
       name: 'prerender',
       apply: 'build',
@@ -180,7 +197,7 @@ export default defineConfig(({ isPreview }) => ({
             if ((route === '/' || route === '/en/') && !/data-home-hero[^>]*>[\s\S]*?<h1[^>]*><span[^>]*>[^<]+/.test(content)) {
               throw new Error(`Missing prerendered hero heading for ${route}`);
             }
-            const page = withPageMeta(html, meta);
+            const page = withPageMeta(route === '/' || route === '/en/' ? deferHomeStyles(html) : html, meta);
             writeRoute(route, replaceRequired(
               page,
               /<div id="root"><\/div>/,
