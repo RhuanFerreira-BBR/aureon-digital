@@ -3,6 +3,10 @@ DirectorySlash Off
 RewriteEngine On
 RewriteOptions AllowNoSlash
 
+<IfModule mod_mime.c>
+  AddType text/markdown .md
+</IfModule>
+
 # Send HTTP www requests directly to the canonical HTTPS host.
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP_HOST} ^www\.aureondigital\.co$ [NC]
@@ -12,6 +16,12 @@ RewriteRule ^ https://aureondigital.co%{REQUEST_URI} [R=301,L,NE]
 RewriteCond %{HTTP_HOST} ^www\.aureondigital\.co$ [NC,OR]
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://aureondigital.co%{REQUEST_URI} [R=301,L,NE]
+
+# Serve Markdown alternatives when explicitly requested by an agent.
+RewriteCond %{HTTP:Accept} text/markdown [NC]
+RewriteRule ^$ index.md [END]
+RewriteCond %{HTTP:Accept} text/markdown [NC]
+RewriteRule ^en/$ en/index.md [END]
 
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml
@@ -23,6 +33,9 @@ RewriteRule ^ https://aureondigital.co%{REQUEST_URI} [R=301,L,NE]
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com; frame-src https://www.googletagmanager.com; object-src 'none'; base-uri 'self'"
+
+  Header always set Link "<https://aureondigital.co/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://aureondigital.co/llms.txt>; rel=\"describedby\"; type=\"text/plain\"" "expr=%{REQUEST_URI} == '/'"
+  Header always set Link "<https://aureondigital.co/en/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://aureondigital.co/llms.txt>; rel=\"describedby\"; type=\"text/plain\"" "expr=%{REQUEST_URI} == '/en/'"
 
   Header always set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/assets/#"
   Header always set Cache-Control "public, max-age=300, must-revalidate" "expr=%{CONTENT_TYPE} =~ m#^text/html#"

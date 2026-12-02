@@ -1,0 +1,25 @@
+# AUREON
+
+> Agência brasileira de Web Design, SEO e GEO para empresas que querem ser encontradas, gerar confiança e converter mais.
+
+## Páginas em português
+
+- [Página inicial](https://aureondigital.co/index.md): Resumo da AUREON em Markdown.
+- [Serviços](https://aureondigital.co/services): Web Design, SEO e GEO.
+- [Sobre](https://aureondigital.co/about): Informações sobre a AUREON.
+- [Cases](https://aureondigital.co/cases): Projetos apresentados pela AUREON.
+- [Blog](https://aureondigital.co/blog): Artigos sobre Web Design, SEO, GEO e estratégia digital.
+- [Perguntas frequentes](https://aureondigital.co/faq): Respostas sobre serviços e projetos.
+- [Privacidade](https://aureondigital.co/privacy): Política de privacidade do site.
+- [Termos](https://aureondigital.co/terms): Termos de uso do site.
+
+## Pages in English
+
+- [English homepage](https://aureondigital.co/en/index.md): AUREON homepage summary in Markdown.
+- [Services](https://aureondigital.co/en/services): Web Design, SEO, and GEO services.
+- [About](https://aureondigital.co/en/about): Information about AUREON.
+- [Cases](https://aureondigital.co/en/cases): Projects presented by AUREON.
+- [Blog](https://aureondigital.co/en/blog): Articles about Web Design, SEO, GEO, and digital strategy.
+- [Frequently asked questions](https://aureondigital.co/en/faq): Answers about services and projects.
+- [Privacy](https://aureondigital.co/en/privacy): Website privacy policy.
+- [Terms](https://aureondigital.co/en/terms): Website terms of use.
