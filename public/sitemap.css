@@ -1,0 +1,42 @@
+@namespace sitemap url("http://www.sitemaps.org/schemas/sitemap/0.9");
+
+sitemap|urlset {
+  display: block;
+  max-width: 72rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  color: #172033;
+  background: #fff;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+sitemap|urlset::before {
+  content: "AUREON Digital — Sitemap XML";
+  display: block;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+sitemap|urlset > sitemap|url {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem;
+  border-top: 1px solid #d9dfe8;
+}
+
+sitemap|loc {
+  color: #174996;
+  overflow-wrap: anywhere;
+}
+
+sitemap|lastmod {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 34rem) {
+  sitemap|urlset > sitemap|url {
+    grid-template-columns: 1fr;
+  }
+}

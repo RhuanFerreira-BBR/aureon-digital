@@ -5,7 +5,6 @@ RewriteOptions AllowNoSlash
 
 <IfModule mod_mime.c>
   AddType text/markdown .md
-  AddType text/xsl .xsl
 </IfModule>
 
 # Send HTTP www requests directly to the canonical HTTPS host.
