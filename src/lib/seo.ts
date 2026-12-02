@@ -233,7 +233,7 @@ export function resolvePageMeta(pathname: string): PageMeta {
         structuredData: graph(breadcrumbs(blogLang, ['/blog', 'Blog'], [canonicalPath, locale.title])),
         schema: {
           '@context': 'https://schema.org',
-          '@type': 'Article',
+          '@type': post.schemaType ?? 'Article',
           headline: locale.title,
           description: locale.seoDescription,
           image: `${siteUrl}${post.image}`,

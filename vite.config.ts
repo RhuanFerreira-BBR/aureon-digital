@@ -227,7 +227,7 @@ export default defineConfig(({ isPreview }) => ({
           const path = pathKey(relative);
           const route = canonicalRoutes.get(path.toLowerCase());
           const redirect = redirects[path.toLowerCase()] ?? (
-            route && (path !== pathKey(route) || (route === '/en/' && relative === '/en')) ? route : undefined
+            route && relative !== route ? route : undefined
           );
 
           if (redirect) {

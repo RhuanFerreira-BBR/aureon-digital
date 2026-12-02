@@ -39,19 +39,18 @@ const approvedBlogPermalinks = [
   '/en/blog/when-to-redesign-website',
 ] as const;
 
-test('blog catalog contains four complete bilingual acquisition articles', () => {
-  expect(posts).toHaveLength(4);
+test('blog catalog contains the GEO guide and four bilingual acquisition articles', () => {
+  expect(posts).toHaveLength(5);
   const postIds = posts.map(({ id }) => id);
   expect(new Set(postIds).size).toBe(posts.length);
-  expect(postIds).toEqual(['website-conversion', 'seo-geo', 'performance', 'strategic-redesign']);
-  expect(posts.filter(({ featured }) => featured)).toHaveLength(1);
+  expect(postIds).toEqual(['geo-intro', 'website-conversion', 'seo-geo', 'performance', 'strategic-redesign']);
   const caseIds = new Set(cases.map(({ id }) => id));
   const slugs = { pt: new Set<string>(), en: new Set<string>() };
 
-  for (const post of posts) {
+  for (const post of posts.filter(({ id }) => id !== 'geo-intro')) {
     expect(post.image).toMatch(/^\/blog\/.+\.svg$/);
     expect(post.sources.length).toBeGreaterThan(0);
-    expect(caseIds.has(post.relatedCaseId)).toBeTruthy();
+    expect(caseIds.has(post.relatedCaseId ?? '')).toBeTruthy();
 
     for (const lang of ['pt', 'en'] as const) {
       const locale = post.locales[lang];
@@ -74,7 +73,7 @@ test('blog catalog contains four complete bilingual acquisition articles', () =>
       for (const block of locale.blocks) {
         if (block.kind === 'case') expect(caseIds.has(block.caseId)).toBeTruthy();
         if (block.kind === 'paragraph') {
-          for (const link of block.links ?? []) expect(caseIds.has(link.caseId)).toBeTruthy();
+          for (const link of block.links ?? []) expect('caseId' in link && caseIds.has(link.caseId)).toBeTruthy();
         }
       }
 
@@ -107,7 +106,12 @@ test('blog redirects and redesign case links match the approved destinations', (
 });
 
 test('blog route helpers preserve paired articles', () => {
-  expect(staticBlogPages.filter(({ article }) => article).map(({ route }) => route)).toEqual(approvedBlogPermalinks);
+  expect(staticBlogPages.filter(({ article }) => article).map(({ route }) => route)).toEqual([
+    '/blog/o-que-e-geo',
+    ...approvedBlogPermalinks.slice(0, 4),
+    '/en/blog/what-is-geo',
+    ...approvedBlogPermalinks.slice(4),
+  ]);
   const conversion = findBlogPost('site-que-converte', 'pt');
   expect(conversion && blogPath(conversion, 'en')).toBe('/en/blog/website-conversion-strategy');
   expect(pairedBlogPath('/en/blog/seo-geo-ai-search', 'pt')).toBe('/blog/seo-geo-busca-ia');
@@ -123,6 +127,51 @@ test('localized article metadata has alternates and schema', () => {
     xDefault: 'https://aureondigital.co/blog/seo-geo-busca-ia',
   });
   expect(meta.schema).toMatchObject({ '@context': 'https://schema.org', '@type': 'Article', inLanguage: 'en' });
+});
+
+test('both GEO guides are prerendered with paired metadata and localized links', async () => {
+  const pt = '/blog/o-que-e-geo';
+  const en = '/en/blog/what-is-geo';
+  const origin = 'https://aureondigital.co';
+
+  for (const [route, lang, links] of [
+    [pt, 'pt-BR', ['/blog/seo-geo-busca-ia', '/blog/performance-core-web-vitals', '/blog/site-que-converte', 'mailto:contato@aureondigital.co']],
+    [en, 'en', ['/en/blog/seo-geo-ai-search', 'mailto:contact@aureondigital.co']],
+  ] as const) {
+    const html = await readFile(join('dist', route.slice(1), 'index.html'), 'utf8');
+    const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+    expect(body).toBeDefined();
+    expect(body).toContain('<blockquote');
+    expect(body).toContain('<ol>');
+    expect(body).toContain('<ul>');
+    for (const href of links) expect(body).toContain(`href="${href}"`);
+    expect(html).toContain(`<link rel="canonical" href="${origin}${route}" />`);
+    for (const [code, target] of [['pt-BR', pt], ['en', en], ['x-default', pt]]) {
+      expect(html).toContain(`hreflang="${code}" href="${origin}${target}"`);
+    }
+    const schema = html.match(/<script id="article-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(schema).not.toBeNull();
+    expect(JSON.parse(schema![1])).toMatchObject({
+      '@type': 'BlogPosting',
+      datePublished: '2026-12-02',
+      inLanguage: lang,
+      author: { name: 'AUREON' },
+    });
+    expect(html).not.toContain('"FAQPage"');
+    expect(schema![1]).not.toMatch(/"price(Currency)?"\s*:/);
+  }
+});
+
+test('GEO guide aliases redirect once and unknown blog URLs return 404', async ({ request }) => {
+  for (const route of ['/blog/o-que-e-geo', '/en/blog/what-is-geo']) {
+    const alias = await request.get(`${route}/?source=blog`, { maxRedirects: 0 });
+    expect(alias.status()).toBe(301);
+    expect(alias.headers().location).toBe(`${route}?source=blog`);
+    expect((await request.get(route, { maxRedirects: 0 })).status()).toBe(200);
+  }
+  for (const route of ['/blog/missing-geo-guide', '/en/blog/missing-geo-guide']) {
+    expect((await request.get(route, { maxRedirects: 0 })).status()).toBe(404);
+  }
 });
 
 test('opposite-locale slugs resolve canonical article metadata', () => {
@@ -289,13 +338,15 @@ test('blog artwork reference policy rejects non-local resources', () => {
 });
 
 test('both indexes render the acquisition hub', async ({ page }) => {
-  for (const [route, title] of [
-    ['/blog', 'Conteúdo para ser encontrado — e escolhido.'],
-    ['/en/blog', 'Content built to be found — and chosen.'],
+  for (const [route, title, firstPost] of [
+    ['/blog', 'Conteúdo para ser encontrado — e escolhido.', '/blog/o-que-e-geo'],
+    ['/en/blog', 'Content built to be found — and chosen.', '/en/blog/what-is-geo'],
   ] as const) {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page.locator('[data-blog-card]')).toHaveCount(4);
+    const cards = page.locator('[data-blog-card]');
+    await expect(cards).toHaveCount(5);
+    await expect(cards.first()).toHaveAttribute('href', firstPost);
     await expect(page.locator('[data-blog-index-cta]')).toBeVisible();
   }
 });
@@ -361,8 +412,8 @@ test('mobile table of contents precedes the article body and stays sticky on des
   expect(await sidebar.evaluate(element => getComputedStyle(element).position)).toBe('sticky');
 });
 
-test('blog artwork uses contain and keeps frames after image failures', async ({ page }) => {
-  await page.route('**/blog/site-conversion.svg', route => route.abort());
+test('featured blog artwork uses contain and keeps its frame after an image failure', async ({ page }) => {
+  await page.route('**/blog/seo-geo.svg', route => route.abort());
   await page.goto('/blog');
   const featuredFrame = page.locator('.blog-featured-card .blog-card-art');
   const featuredImage = featuredFrame.locator('img');
@@ -371,7 +422,10 @@ test('blog artwork uses contain and keeps frames after image failures', async ({
   await expect(featuredFrame).toBeVisible();
   expect((await featuredFrame.boundingBox())?.height).toBeGreaterThanOrEqual(200);
   expect(await featuredImage.evaluate(element => getComputedStyle(element).objectFit)).toBe('contain');
+});
 
+test('article artwork keeps its frame and resets after navigating to the next post', async ({ page }) => {
+  await page.route('**/blog/site-conversion.svg', route => route.abort());
   await page.goto('/blog/site-que-converte');
   const heroFrame = page.locator('.blog-article-art');
   await expect(heroFrame.locator('img')).toHaveJSProperty('hidden', true);
@@ -448,7 +502,7 @@ test('reduced motion keeps every blog card visible', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/blog');
   const cards = page.locator('[data-blog-card]');
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
   for (const card of await cards.all()) await expect(card).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
 });

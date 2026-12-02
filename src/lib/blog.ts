@@ -1,10 +1,15 @@
+import { geoIntroPost } from './geoIntroPost';
+
 export type BlogLang = 'pt' | 'en';
 
-export type BlogInlineLink = { label: string; caseId: string };
+export type BlogInlineLink = { label: string } & ({ caseId: string } | { href: string });
 
 export type BlogBlock =
   | { kind: 'heading'; id: string; text: string }
   | { kind: 'paragraph'; text: string; links?: BlogInlineLink[] }
+  | { kind: 'quote'; text: string }
+  | { kind: 'list'; ordered: boolean; items: string[] }
+  | { kind: 'question'; question: string; answer: string }
   | { kind: 'callout'; label: string; text: string }
   | { kind: 'checklist'; label: string; items: string[] }
   | { kind: 'cta'; label: string; title: string; text: string; button: string }
@@ -31,7 +36,8 @@ export interface BlogPost {
   published: string;
   modified: string;
   author: string;
-  relatedCaseId: string;
+  schemaType?: 'BlogPosting';
+  relatedCaseId?: string;
   serviceHref: string;
   sources: Array<{ label: string; url: string }>;
   locales: Record<BlogLang, BlogLocale>;
@@ -47,7 +53,7 @@ const webVitalsSource = {
   url: 'https://web.dev/articles/vitals?hl=en',
 };
 
-export const posts: BlogPost[] = [
+const acquisitionPosts: BlogPost[] = [
   {
     id: 'website-conversion',
     featured: true,
@@ -729,6 +735,13 @@ export const posts: BlogPost[] = [
     },
   },
 ];
+
+export const posts = [geoIntroPost, ...acquisitionPosts];
+
+export function nextBlogPost(post: BlogPost) {
+  const index = acquisitionPosts.indexOf(post);
+  return acquisitionPosts[(index + 1) % acquisitionPosts.length];
+}
 
 export const legacyBlogRedirects: Record<string, string> = {
   '/blog/geo-vs-seo-2025': '/blog/seo-geo-busca-ia',

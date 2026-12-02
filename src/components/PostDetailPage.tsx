@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { LocalizedLink as Link } from "./LocalizedLink";
 import { PortfolioImage } from "./PortfolioImage";
 
-import { blogIndexPath, blogPath, findBlogPost, posts, type BlogBlock, type BlogInlineLink, type BlogLang } from "../lib/blog";
+import { blogIndexPath, blogPath, findBlogPost, nextBlogPost, type BlogBlock, type BlogInlineLink, type BlogLang } from "../lib/blog";
 import { cases, caseMediaUrl, caseText } from "../lib/cases";
 import { hideBrokenImage } from "../lib/image";
 
@@ -34,7 +34,7 @@ const copy = {
 
 export type ParagraphSegment =
   | { kind: "text"; text: string; start: number }
-  | { kind: "link"; text: string; caseId: string; start: number };
+  | ({ kind: "link"; text: string; start: number } & ({ caseId: string } | { href: string }));
 
 // Exported for direct coverage of the text-preservation contract.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -56,7 +56,8 @@ export function splitParagraphLinks(text: string, links: BlogInlineLink[] = []):
     }
 
     if (textStart < cursor) segments.push({ kind: "text", text: text.slice(textStart, cursor), start: textStart });
-    segments.push({ kind: "link", text: match.link.label, caseId: match.link.caseId, start: cursor });
+    const destination = "caseId" in match.link ? { caseId: match.link.caseId } : { href: match.link.href };
+    segments.push({ kind: "link", text: match.link.label, start: cursor, ...destination });
     used.add(match.index);
     cursor += match.link.label.length;
     textStart = cursor;
@@ -67,9 +68,14 @@ export function splitParagraphLinks(text: string, links: BlogInlineLink[] = []):
 }
 
 function paragraphContent(text: string, links: BlogInlineLink[] | undefined): ReactNode {
-  return splitParagraphLinks(text, links).map(segment => segment.kind === "link"
-    ? <Link key={`link-${segment.start}-${segment.caseId}`} to={`/cases/${segment.caseId}`}>{segment.text}</Link>
-    : <Fragment key={`text-${segment.start}`}>{segment.text}</Fragment>);
+  return splitParagraphLinks(text, links).map(segment => {
+    const key = segment.start;
+    if (segment.kind === "text") return <Fragment key={key}>{segment.text}</Fragment>;
+    const href = "caseId" in segment ? `/cases/${segment.caseId}` : segment.href;
+    return href.startsWith("mailto:")
+      ? <a key={key} href={href}>{segment.text}</a>
+      : <Link key={key} to={href}>{segment.text}</Link>;
+  });
 }
 
 export function PostDetailPage({ lang, slug }: { lang: BlogLang; slug: string }) {
@@ -89,7 +95,7 @@ export function PostDetailPage({ lang, slug }: { lang: BlogLang; slug: string })
 
   const article = post.locales[lang];
   const headings = article.blocks.filter((block): block is Extract<BlogBlock, { kind: "heading" }> => block.kind === "heading");
-  const nextPost = posts[(posts.findIndex(item => item.id === post.id) + 1) % posts.length];
+  const nextPost = nextBlogPost(post);
   const date = new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${post.published}T00:00:00Z`));
   const modifiedDate = new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${post.modified}T00:00:00Z`));
 
@@ -99,6 +105,14 @@ export function PostDetailPage({ lang, slug }: { lang: BlogLang; slug: string })
         return <h2 id={block.id} key={block.id}>{block.text}</h2>;
       case "paragraph":
         return <p key={index}>{paragraphContent(block.text, block.links)}</p>;
+      case "quote":
+        return <blockquote className="blog-callout" key={index}><p>{block.text}</p></blockquote>;
+      case "list": {
+        const List = block.ordered ? "ol" : "ul";
+        return <List key={index}>{block.items.map(item => <li key={item}>{item}</li>)}</List>;
+      }
+      case "question":
+        return <p key={index}><strong>{block.question}</strong><br />{block.answer}</p>;
       case "callout":
         return (
           <section className="blog-callout" data-blog-summary key={index}>
