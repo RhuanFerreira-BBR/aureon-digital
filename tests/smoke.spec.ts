@@ -123,13 +123,7 @@ test('portfolio case catalog is complete and internally valid', () => {
     }
 
     expect(portfolioCase.highlights).toHaveLength(3);
-    if (portfolioCase.deliverables) {
-      expect(portfolioCase.deliverables).toHaveLength(3);
-      expect(portfolioCase.metrics).toHaveLength(0);
-    } else {
-      expect(portfolioCase.metrics).toHaveLength(3);
-    }
-    expect(portfolioCase.metrics.every(({ evidence }) => ['scope', 'estimated'].includes(evidence))).toBeTruthy();
+    expect(portfolioCase.deliverables).toHaveLength(3);
     expect(portfolioCase.disciplines.every((discipline) => disciplineLabels[discipline])).toBeTruthy();
     expect(portfolioCase.relatedCaseIds.every((relatedCaseId) => ids.has(relatedCaseId))).toBeTruthy();
   }
@@ -396,15 +390,16 @@ test('cases index filters by platform and discipline and recovers from empty res
   await expect(resultCount).toHaveText('1 projeto');
 });
 
-test('AEM case discloses attribution and estimated impact', async ({ page }) => {
+test('AEM case discloses attribution and lists deliverables', async ({ page }) => {
   await page.goto('/cases/dove-global-aem');
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('beleza real');
   await expect(page.getByText('Trabalho realizado em equipe via agência parceira para a Unilever.', { exact: true })).toBeVisible();
-  await expect(page.getByText('Impacto indicativo — estimativas não auditadas', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'O que foi entregue' })).toBeVisible();
+  await expect(page.locator('.portfolio-case-impact-grid li')).toHaveCount(3);
+  await expect(page.getByText(/estimativas não auditadas/i)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Visitar website' })).toHaveCount(0);
   await expect(page.locator('.portfolio-case-attribution')).toHaveCSS('color', 'rgb(138, 145, 184)');
-  await expect(page.locator('.portfolio-case-impact-grid small').first()).toHaveCSS('color', 'rgb(138, 145, 184)');
 });
 
 test('regional brand cases cross-link Degree and Rexona', async ({ page }) => {

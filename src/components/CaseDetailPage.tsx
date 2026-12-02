@@ -17,7 +17,6 @@ const copy = {
     strategy: "A estratégia",
     execution: "A execução",
     highlights: "Destaques da entrega",
-    disclosure: "Impacto indicativo — estimativas não auditadas",
     deliverables: "O que foi entregue",
     services: "Disciplinas",
     related: "Projeto relacionado",
@@ -36,7 +35,6 @@ const copy = {
     strategy: "The strategy",
     execution: "The execution",
     highlights: "Delivery highlights",
-    disclosure: "Indicative impact — unaudited estimates",
     deliverables: "What we delivered",
     services: "Disciplines",
     related: "Related project",
@@ -91,7 +89,6 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
   const relatedCases = item.relatedCaseIds
     .map(relatedId => cases.find(portfolioCase => portfolioCase.id === relatedId))
     .filter((related): related is PortfolioCase => Boolean(related));
-  const hasEstimatedImpact = item.metrics.some(metric => metric.evidence === "estimated");
   const module = moduleCopy[item.module][lang];
 
   return (
@@ -153,29 +150,14 @@ export function CaseDetailPage({ lang, id }: { lang: Lang; id: string }) {
               ))}
             </div>
 
-            {item.deliverables ? (
-              <section className="portfolio-case-impact">
-                <h2>{copy[lang].deliverables}</h2>
-                <ul className="portfolio-case-impact-grid" role="list">
-                  {item.deliverables.map(deliverable => (
-                    <li key={caseText(deliverable, lang)}><span>{caseText(deliverable, lang)}</span></li>
-                  ))}
-                </ul>
-              </section>
-            ) : hasEstimatedImpact && (
-              <section className="portfolio-case-impact">
-                <h2>{copy[lang].disclosure}</h2>
-                <div className="portfolio-case-impact-grid">
-                  {item.metrics.map(metric => (
-                    <div key={caseText(metric.label, lang)}>
-                      <strong>{metric.value}</strong>
-                      <span>{caseText(metric.label, lang)}</span>
-                      <small>{caseText(metric.note, lang)}</small>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+            <section className="portfolio-case-impact">
+              <h2>{copy[lang].deliverables}</h2>
+              <ul className="portfolio-case-impact-grid" role="list">
+                {item.deliverables.map(deliverable => (
+                  <li key={caseText(deliverable, lang)}><span>{caseText(deliverable, lang)}</span></li>
+                ))}
+              </ul>
+            </section>
 
             <section className="portfolio-case-disciplines">
               <h2>{copy[lang].services}</h2>

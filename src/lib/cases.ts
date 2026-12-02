@@ -11,13 +11,6 @@ export type CaseModule =
   | 'gatedExperience'
   | 'headlessCommerce';
 
-export interface CaseMetric {
-  value: string;
-  label: LocalizedText;
-  note: LocalizedText;
-  evidence: 'scope' | 'estimated';
-}
-
 export interface CaseImage {
   src: string;
   alt: LocalizedText;
@@ -44,8 +37,7 @@ export interface PortfolioCase {
   strategy: LocalizedText;
   execution: LocalizedText;
   highlights: LocalizedText[];
-  metrics: CaseMetric[];
-  deliverables?: LocalizedText[];
+  deliverables: LocalizedText[];
   heroImage: CaseImage;
   gallery: CaseImage[];
   relatedCaseIds: string[];
@@ -73,13 +65,6 @@ const unileverAttribution = text(
   'Trabalho realizado em equipe via agência parceira para a Unilever.',
   'Work delivered as part of an agency partner team for Unilever.',
 );
-
-const estimatedNote = text(
-  'Estimativa indicativa baseada no escopo e na experiência entregue.',
-  'Indicative estimate based on project scope and the delivered experience.',
-);
-
-const scopeNote = text('Característica verificável do projeto.', 'Verifiable project attribute.');
 
 function media(id: keyof typeof caseImageDimensions, client: string): Pick<PortfolioCase, 'heroImage' | 'gallery'> {
   const dimensions = caseImageDimensions[id];
@@ -138,34 +123,10 @@ export const cases: PortfolioCase[] = [
       text('Taxonomia orientada à descoberta', 'Discovery-led taxonomy'),
       text('Operação e evolução contínuas', 'Ongoing operations and evolution'),
     ],
-    metrics: [
-      {
-        value: '+28%',
-        label: text('Visibilidade orgânica estimada', 'Estimated organic visibility'),
-        note: text(
-          'Potencial de crescimento após a nova fundação técnica.',
-          'Potential growth after the new technical foundation.',
-        ),
-        evidence: 'estimated',
-      },
-      {
-        value: '−34%',
-        label: text('Esforço de manutenção estimado', 'Estimated maintenance effort'),
-        note: text(
-          'Redução indicativa com componentes compartilhados.',
-          'Indicative reduction from shared components.',
-        ),
-        evidence: 'estimated',
-      },
-      {
-        value: 'Global',
-        label: text('Alcance do programa', 'Program reach'),
-        note: text(
-          'Fundação preparada para múltiplos mercados.',
-          'Foundation prepared for multiple markets.',
-        ),
-        evidence: 'scope',
-      },
+    deliverables: [
+      text('Redesign e desenvolvimento em AEM', 'Redesign and AEM development'),
+      text('Sistema global de componentes e taxonomia orientada à descoberta', 'Global component system and discovery-led taxonomy'),
+      text('SEO, GEO, Core Web Vitals, analytics e suporte pós-lançamento', 'SEO, GEO, Core Web Vitals, analytics, and post-launch support'),
     ],
     relatedCaseIds: [],
     attribution: unileverAttribution,
@@ -209,10 +170,10 @@ export const cases: PortfolioCase[] = [
       text('Módulos flexíveis de campanha', 'Flexible campaign modules'),
       text('Experiência mobile-first', 'Mobile-first experience'),
     ],
-    metrics: [
-      { value: '+24%', label: text('Engajamento mobile estimado', 'Estimated mobile engagement'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+19%', label: text('Descoberta orgânica estimada', 'Estimated organic discovery'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Brasil', label: text('Mercado principal', 'Primary market'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Redesign responsivo em AEM', 'Responsive redesign in AEM'),
+      text('Navegação por necessidade e módulos de campanha', 'Need-based navigation and campaign modules'),
+      text('SEO técnico, otimização de performance e suporte de campanha', 'Technical SEO, performance optimization, and campaign support'),
     ],
     relatedCaseIds: [],
     attribution: unileverAttribution,
@@ -256,10 +217,10 @@ export const cases: PortfolioCase[] = [
       text('Jornadas curtas de produto', 'Short product journeys'),
       text('Base global localizada', 'Localized global foundation'),
     ],
-    metrics: [
-      { value: '+21%', label: text('Conclusão da jornada estimada', 'Estimated journey completion'), note: estimatedNote, evidence: 'estimated' },
-      { value: '−18%', label: text('Tempo de carregamento estimado', 'Estimated load time'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Estados Unidos', label: text('Mercado', 'Market'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Componentes AEM localizados para o mercado dos EUA', 'AEM components localized for the US market'),
+      text('Comparação de benefícios e jornadas curtas de produto', 'Benefit comparison and short product journeys'),
+      text('SEO técnico, performance, analytics e suporte contínuo', 'Technical SEO, performance, analytics, and ongoing support'),
     ],
     relatedCaseIds: ['rexona-brasil-aem'],
     attribution: unileverAttribution,
@@ -303,10 +264,10 @@ export const cases: PortfolioCase[] = [
       text('SEO orientado ao Brasil', 'Brazil-focused SEO'),
       text('Componentes compartilhados', 'Shared components'),
     ],
-    metrics: [
-      { value: '+26%', label: text('Entradas orgânicas estimadas', 'Estimated organic entrances'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+17%', label: text('Engajamento estimado', 'Estimated engagement'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Brasil', label: text('Mercado', 'Market'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Redesign em AEM com componentes compartilhados', 'AEM redesign with shared components'),
+      text('Localização para o Brasil, com SEO e GEO', 'Localization for Brazil, with SEO and GEO'),
+      text('Performance, analytics e suporte regional ligado à operação global', 'Performance, analytics, and regional support connected to global operations'),
     ],
     relatedCaseIds: ['degree-us-aem'],
     attribution: unileverAttribution,
@@ -350,10 +311,10 @@ export const cases: PortfolioCase[] = [
       text('Conteúdo conectado ao catálogo', 'Content connected to catalog'),
       text('Campanhas modulares', 'Modular campaigns'),
     ],
-    metrics: [
-      { value: '+23%', label: text('Descoberta de coleções estimada', 'Estimated collection discovery'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+16%', label: text('Cliques em produtos estimados', 'Estimated product clicks'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Estados Unidos', label: text('Mercado', 'Market'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Redesign e componentes AEM para campanhas modulares', 'Redesign and AEM components for modular campaigns'),
+      text('Catálogo ligado ao conteúdo, com navegação por tipo e resultado', 'Catalog linked to content, with navigation by type and result'),
+      text('SEO, performance, analytics e acessibilidade', 'SEO, performance, analytics, and accessibility'),
     ],
     relatedCaseIds: [],
     attribution: unileverAttribution,
@@ -397,10 +358,10 @@ export const cases: PortfolioCase[] = [
       text('Governança editorial global', 'Global editorial governance'),
       text('Portfólio de marcas integrado', 'Integrated brand portfolio'),
     ],
-    metrics: [
-      { value: '+31%', label: text('Encontrabilidade estimada', 'Estimated findability'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+22%', label: text('Engajamento institucional estimado', 'Estimated corporate engagement'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Global', label: text('Alcance', 'Reach'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Design system e desenvolvimento AEM para a plataforma corporativa', 'Design system and AEM development for the corporate platform'),
+      text('Arquitetura para múltiplos públicos e portfólio de marcas integrado', 'Architecture for multiple audiences and an integrated brand portfolio'),
+      text('Governança editorial, acessibilidade e suporte global', 'Editorial governance, accessibility, and global support'),
     ],
     relatedCaseIds: [],
     attribution: unileverAttribution,
@@ -444,10 +405,10 @@ export const cases: PortfolioCase[] = [
       text('Conteúdo cultural navegável', 'Navigable culture content'),
       text('Handoff de compra claro', 'Clear purchase handoff'),
     ],
-    metrics: [
-      { value: '+27%', label: text('Inícios de quiz estimados', 'Estimated quiz starts'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+20%', label: text('Cliques para produto estimados', 'Estimated product clicks'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Estados Unidos', label: text('Mercado', 'Market'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Componentes AEM e quizzes conectados aos produtos', 'AEM components and quizzes connected to products'),
+      text('Navegação pelo conteúdo cultural e acesso à compra', 'Navigation through culture content and a path to purchase'),
+      text('SEO técnico, analytics, acessibilidade e suporte de campanhas', 'Technical SEO, analytics, accessibility, and campaign support'),
     ],
     relatedCaseIds: [],
     attribution: unileverAttribution,
@@ -491,7 +452,6 @@ export const cases: PortfolioCase[] = [
       text('Clareza regulatória', 'Regulatory clarity'),
       text('Resultado conectado à próxima ação', 'Outcome connected to next action'),
     ],
-    metrics: [],
     deliverables: [
       text('Ferramenta de decisão em React para produtos financeiros MINI', 'React decision tool for MINI finance products'),
       text('Árvore de decisão progressiva e reversível', 'Progressive, reversible decision tree'),
@@ -538,10 +498,10 @@ export const cases: PortfolioCase[] = [
       text('Confiança para alto ticket', 'High-ticket trust'),
       text('Compra e orçamento no mesmo fluxo', 'Purchase and quote in one flow'),
     ],
-    metrics: [
-      { value: '+32%', label: text('Intenção de orçamento estimada', 'Estimated quote intent'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+21%', label: text('Engajamento em produto estimado', 'Estimated product engagement'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'High-ticket', label: text('Modelo comercial', 'Commerce model'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Loja Shopify com catálogo por setor e missão', 'Shopify store with a catalog organized by industry and mission'),
+      text('Navegação técnica e páginas de produto', 'Technical navigation and product pages'),
+      text('Compra e cotação no mesmo fluxo', 'Purchase and quoting in the same flow'),
     ],
     relatedCaseIds: [],
     ...media('avary-drone-shopify', 'Avary Drone'),
@@ -584,10 +544,10 @@ export const cases: PortfolioCase[] = [
       text('Especificação antes da compra', 'Specification before purchase'),
       text('Jornada B2B responsiva', 'Responsive B2B journey'),
     ],
-    metrics: [
-      { value: '+25%', label: text('Descoberta de soluções estimada', 'Estimated solution discovery'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+18%', label: text('Engajamento técnico estimado', 'Estimated technical engagement'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'B2B', label: text('Modelo comercial', 'Commerce model'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Arquitetura B2B no Shopify', 'B2B architecture in Shopify'),
+      text('Templates de solução e produto com conteúdo técnico', 'Solution and product templates with technical content'),
+      text('SEO e otimização para dispositivos móveis', 'SEO and mobile optimization'),
     ],
     relatedCaseIds: [],
     ...media('resilient-construction-shopify', 'Resilient Construction'),
@@ -630,10 +590,10 @@ export const cases: PortfolioCase[] = [
       text('Descoberta por coleção', 'Discovery by collection'),
       text('Compra mobile rápida', 'Fast mobile purchase'),
     ],
-    metrics: [
-      { value: '+29%', label: text('Descoberta mobile estimada', 'Estimated mobile discovery'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+17%', label: text('Cliques em drops estimados', 'Estimated drop clicks'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Semanal', label: text('Cadência de drops', 'Drop cadence'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Direção visual e merchandising de drops no Shopify', 'Visual direction and drop merchandising in Shopify'),
+      text('Navegação por coleção e filtros', 'Collection navigation and filters'),
+      text('Adição rápida ao carrinho e otimização mobile', 'Quick add to cart and mobile optimization'),
     ],
     relatedCaseIds: [],
     ...media('lowkey-stock-shopify', 'Lowkey Stock'),
@@ -676,10 +636,10 @@ export const cases: PortfolioCase[] = [
       text('Autoridade e prova clínica', 'Clinical authority and proof'),
       text('Conversão multi-location', 'Multi-location conversion'),
     ],
-    metrics: [
-      { value: '+34%', label: text('Intenção de agendamento estimada', 'Estimated booking intent'), note: estimatedNote, evidence: 'estimated' },
-      { value: '+27%', label: text('Conclusão do finder estimada', 'Estimated finder completion'), note: estimatedNote, evidence: 'estimated' },
-      { value: '2', label: text('Localizações', 'Locations'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Templates de tratamento em WordPress e conteúdo em inglês e espanhol', 'WordPress treatment templates and content in English and Spanish'),
+      text('Busca de tratamentos e agendamento por localização', 'Treatment finder and booking by location'),
+      text('SEO local e experiência responsiva', 'Local SEO and responsive experience'),
     ],
     relatedCaseIds: [],
     ...media('celine-medspas-wordpress', 'Celine Medspas'),
@@ -722,10 +682,10 @@ export const cases: PortfolioCase[] = [
       text('Estados claros de autenticação', 'Clear authentication states'),
       text('Experiência gated responsiva', 'Responsive gated experience'),
     ],
-    metrics: [
-      { value: '+22%', label: text('Conclusão de acesso estimada', 'Estimated access completion'), note: estimatedNote, evidence: 'estimated' },
-      { value: '−31%', label: text('Fricção de entrada estimada', 'Estimated entry friction'), note: estimatedNote, evidence: 'estimated' },
-      { value: 'Gated', label: text('Modelo de acesso', 'Access model'), note: scopeNote, evidence: 'scope' },
+    deliverables: [
+      text('Acesso autenticado em WordPress', 'Authenticated access in WordPress'),
+      text('Estados de formulário e de autenticação claros', 'Clear form and authentication states'),
+      text('Experiência de acesso responsiva com foco em acessibilidade', 'Responsive access experience with a focus on accessibility'),
     ],
     relatedCaseIds: [],
     ...media('nuro-club-wordpress', 'Nuro Club'),
@@ -768,7 +728,6 @@ export const cases: PortfolioCase[] = [
       text('Merchandising visual modular', 'Modular visual merchandising'),
       text('Localização com performance', 'Localization with performance'),
     ],
-    metrics: [],
     deliverables: [
       text('Vue Storefront integrado ao catálogo e ao checkout do Shopify', 'Vue Storefront integrated with the Shopify catalog and checkout'),
       text('Componentes de campanha e conteúdo editorial', 'Campaign components and editorial content'),
