@@ -151,6 +151,7 @@ function homeStructuredData(lang: SiteLang) {
       url: `${siteUrl}/`,
       logo: `${siteUrl}/aureon-mark.svg`,
       email: contactEmail[lang],
+      sameAs: ['https://share.google/GWIVLK6MKYlsI4aSE'],
     },
     {
       '@type': 'WebSite',
