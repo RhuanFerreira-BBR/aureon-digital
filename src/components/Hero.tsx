@@ -162,7 +162,7 @@ export function Hero({ lang }: HeroProps) {
 
       {/* Content */}
       <div style={{ position: "relative", zIndex: 3, width: "100%", maxWidth: 1280, margin: "0 auto", padding: "0 24px", paddingTop: 120, paddingBottom: 80 }}>
-        <div style={{ maxWidth: 800 }}>
+        <div data-home-hero style={{ maxWidth: 800 }}>
           {/* Badge */}
           <div className="tag reveal visible" style={{ marginBottom: 28, animationDelay: "0ms" }}>
             <svg width="6" height="6" viewBox="0 0 6 6"><circle cx="3" cy="3" r="3" fill="var(--gold)" /></svg>
@@ -174,7 +174,7 @@ export function Hero({ lang }: HeroProps) {
             <span style={{
               display: "block",
               color: "var(--text)",
-              animation: "fadeUp 0.8s cubic-bezier(0.16,1,0.3,1) 0.1s both",
+              animation: "hero-rise 0.8s cubic-bezier(0.16,1,0.3,1) 0.1s both",
             }}>
               {t[lang].h1a}
             </span>
@@ -184,7 +184,7 @@ export function Hero({ lang }: HeroProps) {
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
               backgroundClip: "text",
-              animation: "fadeUp 0.8s cubic-bezier(0.16,1,0.3,1) 0.2s both",
+              animation: "hero-rise 0.8s cubic-bezier(0.16,1,0.3,1) 0.2s both",
               minHeight: "1.1em",
               overflowWrap: "break-word",
               wordBreak: "break-word",
