@@ -119,7 +119,6 @@ jobs:
         run: node scripts/verify-hostinger-build.mjs https://aureondigital.co
 
   deploy:
-    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
