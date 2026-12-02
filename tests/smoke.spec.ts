@@ -680,11 +680,14 @@ test('mobile contact fields stack and the hero cue stays hidden', async ({ page 
   await expect(cue).toHaveCount(1);
   await expect(cue).toBeHidden();
 
-  const nameBox = await page.getByLabel('Seu nome').boundingBox();
-  const emailBox = await page.getByLabel('E-mail').boundingBox();
-  expect(nameBox?.width).toBeGreaterThan(240);
-  expect(emailBox?.width).toBeGreaterThan(240);
-  expect(emailBox?.y).toBeGreaterThan((nameBox?.y ?? 0) + (nameBox?.height ?? 0));
+  const fields = await page.locator('.contact-identity-fields').evaluate(grid => {
+    const name = grid.querySelector('#contact-name')?.getBoundingClientRect();
+    const email = grid.querySelector('#contact-email')?.getBoundingClientRect();
+    return { nameWidth: name?.width, emailWidth: email?.width, stacked: (email?.top ?? 0) > (name?.bottom ?? 0) };
+  });
+  expect(fields.nameWidth).toBeGreaterThan(240);
+  expect(fields.emailWidth).toBeGreaterThan(240);
+  expect(fields.stacked).toBeTruthy();
 });
 
 test('hero cue stays hidden below the desktop breakpoint', async ({ page }) => {
